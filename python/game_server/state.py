@@ -81,6 +81,9 @@ class GameState:
         player = self.player(player_id)
         if m.get("turn_active"):
             player.active_turn = m["turn"]
+            if player.ended_turn is not None and player.ended_turn >= m["turn"]:
+                # An older save was loaded, so a wait for the turn after ended_turn is over too.
+                player.ended_turn = None
         else:
             player.active_turn = None
 

@@ -129,7 +129,9 @@ class GameServer:
                     details = {k: v for k, v in cancelled.items() if k not in ("type", "game_id", "session_id")}
                     raise ToolError(f"The game took the end of your turn back: {json.dumps(details)}")
                 turn = player.active_turn
-                if self.state.connected and turn is not None and (after is None or turn > after):
+                if self.state.connected and turn is not None and (
+                    after is None or turn > after or player.ended_turn is None
+                ):
                     return await self.briefing()
             waited = time.monotonic() - start
             if waited >= self.turn_wait:

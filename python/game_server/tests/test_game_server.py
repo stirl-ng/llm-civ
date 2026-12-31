@@ -328,3 +328,20 @@ def test_game_over_ends_the_wait_and_closes_the_game(tmp_path):
             assert not ok and "The game is over" in text
 
     run(scenario())
+
+
+def test_reload_of_an_older_save_ends_the_wait(tmp_path):
+    async def scenario():
+        async with playing(tmp_path) as (_, dll, client):
+            await dll.connect()
+            dll.auto_next_turn = False
+            waiting = asyncio.create_task(call(client, "end_turn", turn=12))
+            await settle()
+            await dll.close()
+            await settle()
+            dll.turn, dll.active = 10, True
+            await dll.connect()
+            ok, text = await waiting
+            assert ok and "# Turn 10" in text
+
+    run(scenario())
