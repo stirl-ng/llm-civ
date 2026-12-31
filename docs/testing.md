@@ -1,8 +1,8 @@
 # Testing the DLL
 
-`python/dlltest/` is a pytest suite that drives the DLL directly over the pipe, with no LLM. Run it after every DLL change instead of letting an agent play. A full run takes about 30 seconds.
+`python/dlltest/` is a pytest suite that drives the DLL directly over protocol v2 (`docs/protocol-v2.md`), with no LLM. Run it after every DLL change instead of letting an agent play. A full run takes about 30 seconds.
 
-The harness takes the orchestrator's place on the pipe, so stop `launch.py` first; the harness refuses to start while another process owns the pipe.
+The harness listens on the Game Server's port, so stop the Game Server first; the harness refuses to start while another process has the port.
 
 ## The loop
 
@@ -55,7 +55,7 @@ A schema only knows the reply shapes it has seen. If a run fails only because a 
 - Each run logs the full exchange (requests, replies, events) to `python/logs/dlltest/game_<game_id>.jsonl`.
 - The DLL's own log is `Documents/My Games/Sid Meier's Civilization 5/Logs/LLMCiv/game_state_pipe.log`.
 - "The loaded game is not a known test save": load a `dlltest_*` save, or add the new save to `python/dlltest/saves.yaml`.
-- "No connection": check that the mod's DLL is the one loaded. The pipe starts only after the load screen closes (`CvGame::DoGameStarted()`).
+- "No connection": check that the mod's DLL is the one loaded. The link starts only after the load screen closes (`CvGame::DoGameStarted()`).
 - A test marked `xfail` names a Linear issue for a known DLL bug. When the bug is fixed the test passes, `strict=True` then fails the run, and the mark comes off.
 
 ## Adding to it

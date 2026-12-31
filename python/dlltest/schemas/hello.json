@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "game_id": {
+      "type": "integer"
+    },
+    "player_id": {
+      "type": "integer"
+    },
+    "protocol": {
+      "type": "integer"
+    },
+    "turn": {
+      "type": "integer"
+    },
+    "turn_active": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "game_id",
+    "player_id",
+    "protocol",
+    "turn",
+    "turn_active",
+    "type"
+  ],
+  "title": "hello",
+  "type": "object"
+}

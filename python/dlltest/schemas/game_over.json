@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "game_id": {
+      "type": "integer"
+    },
+    "players": {
+      "items": {
+        "properties": {
+          "alive": {
+            "type": "boolean"
+          },
+          "cities": {
+            "type": "integer"
+          },
+          "civ": {
+            "type": "string"
+          },
+          "is_human": {
+            "type": "boolean"
+          },
+          "player_id": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "team": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alive",
+          "cities",
+          "civ",
+          "is_human",
+          "player_id",
+          "score",
+          "team"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "turn": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string"
+    },
+    "victory_type": {
+      "type": "string"
+    },
+    "winner_team": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "game_id",
+    "players",
+    "turn",
+    "type",
+    "winner_team"
+  ],
+  "title": "game_over",
+  "type": "object"
+}
