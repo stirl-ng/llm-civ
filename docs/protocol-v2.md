@@ -40,6 +40,17 @@ The DLL pushes these without a request. They have no `request_id`.
 | `notification`, `popup_choice_needed`, `diplomatic_message`, `tech_researched` | Things that a player sees |
 | `heartbeat` | Every 5 seconds. Liveness only: the server never takes state from it (D15) |
 
+## Decisions
+
+The game asks a person for some choices in a popup, and the turn cannot end without them. `get_decisions` lists the open ones for the active player, and `choose_decision` settles one:
+
+```json
+{"type":"decisions_result","request_id":"7","player_id":0,"decisions":[{"kind":"league_vote","votes":3,"options":[{"option":"enact:4:1","name":"Yes","group":"Ban Luxury: Wine"}]}]}
+{"type":"choose_decision","request_id":"8","kind":"league_vote","option":"enact:4:1","votes":3}
+```
+
+Only a listed option is accepted. The kinds are `free_tech`, `steal_tech:<player>`, `free_great_person`, `maya_great_person`, `faith_great_person`, `archaeology`, `ideology`, `pantheon`, `reformation_belief`, `league_proposal` and `league_vote`. `found_religion` and `enhance_religion` need several beliefs, so their entries list the beliefs and name the command to use in `tool`.
+
 ## Changes from v1
 
 - `session_id` is gone. A connection is one session, and `hello` starts it.

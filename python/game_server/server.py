@@ -359,9 +359,16 @@ def build_mcp(game: GameServer) -> MCPServer:
         return await game.act("choose_goody_hut_reward", goody_id=goody_id)
 
     @tool
-    async def found_pantheon(belief_id: int) -> str:
-        """Found a pantheon with a belief."""
-        return await game.act("select_pantheon", belief_id=belief_id)
+    async def get_decisions() -> str:
+        """Special decisions that wait for you, with their options: a free technology or great person,
+        a pantheon or religion, an ideology, World Congress proposals and votes, archaeology."""
+        return views.decisions(await game.ask("get_decisions"))
+
+    @tool
+    async def choose_decision(kind: str, option: str, votes: Optional[int] = None) -> str:
+        """Settle a decision from get_decisions with one of its options. votes: only for World Congress
+        votes, how many to cast. You can split them over several calls."""
+        return await game.act("choose_decision", kind=kind, option=option, votes=votes)
 
     @tool
     async def found_religion(
@@ -372,7 +379,7 @@ def build_mcp(game: GameServer) -> MCPServer:
         bonus_belief_id: Optional[int] = None,
         religion_name: Optional[str] = None,
     ) -> str:
-        """Found a religion. pantheon_belief_id is needed only without a pantheon; bonus_belief_id only for Byzantium."""
+        """Found a religion. get_decisions lists the beliefs. pantheon_belief_id is needed only without a pantheon; bonus_belief_id only for Byzantium."""
         return await game.act(
             "found_religion", religion_id=religion_id, founder_belief_id=founder_belief_id,
             follower_belief_id=follower_belief_id, pantheon_belief_id=pantheon_belief_id,
@@ -381,7 +388,7 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def enhance_religion(follower2_belief_id: int, enhancer_belief_id: int) -> str:
-        """Add a second follower belief and an enhancer belief to your religion."""
+        """Add a second follower belief and an enhancer belief to your religion. get_decisions lists them."""
         return await game.act(
             "enhance_religion", follower2_belief_id=follower2_belief_id, enhancer_belief_id=enhancer_belief_id
         )

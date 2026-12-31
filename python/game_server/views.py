@@ -23,15 +23,24 @@ _BLOCKERS = {
     "POLICY": "a social policy can be adopted",
     "FREE_POLICY": "a free social policy can be adopted",
     "RESEARCH": "no research is chosen",
-    "FREE_TECH": "a free technology can be chosen",
+    "FREE_TECH": "a free technology can be chosen (get_decisions)",
     "PRODUCTION": "a city has nothing to produce",
     "UNITS": "needs orders",
     "UNIT_NEEDS_ORDERS": "needs orders",
     "STACKED_UNITS": "shares a tile with another unit and cannot stay there",
     "UNIT_PROMOTION": "has a promotion to choose",
-    "FOUND_PANTHEON": "a pantheon can be founded",
-    "FOUND_RELIGION": "a religion can be founded",
-    "ENHANCE_RELIGION": "a religion can be enhanced",
+    "FOUND_PANTHEON": "a pantheon can be founded (get_decisions)",
+    "FOUND_RELIGION": "a religion can be founded (get_decisions)",
+    "ENHANCE_RELIGION": "a religion can be enhanced (get_decisions)",
+    "ADD_REFORMATION_BELIEF": "a reformation belief can be chosen (get_decisions)",
+    "FREE_ITEMS": "a free great person can be chosen (get_decisions)",
+    "MAYA_LONG_COUNT": "a great person of the Long Count can be chosen (get_decisions)",
+    "FAITH_GREAT_PERSON": "a great person can be chosen with faith (get_decisions)",
+    "STEAL_TECH": "a spy can steal a technology (get_decisions)",
+    "CHOOSE_ARCHAEOLOGY": "a dig is finished (get_decisions)",
+    "CHOOSE_IDEOLOGY": "an ideology can be chosen (get_decisions)",
+    "LEAGUE_CALL_FOR_PROPOSALS": "the World Congress waits for a proposal (get_decisions)",
+    "LEAGUE_CALL_FOR_VOTES": "the World Congress waits for votes (get_decisions)",
     "CHOOSE_CITY_FATE": "a captured city needs a decision",
 }
 
@@ -152,6 +161,23 @@ def blocker(b: Message) -> str:
 
 def blockers(r: Message) -> str:
     return "\n".join(f"- {blocker(b)}" for b in r["blockers"]) or "Nothing. The turn can end."
+
+
+def decisions(r: Message) -> str:
+    parts = []
+    for decision in r["decisions"]:
+        how = f"use {decision['tool']}" if "tool" in decision else f'choose_decision(kind="{decision["kind"]}", option=...)'
+        votes = f", {decision['votes']} votes to cast" if "votes" in decision else ""
+        lines, group = [f"## {decision['kind'].replace('_', ' ')}{votes}: {how}"], None
+        for option in decision["options"]:
+            if option.get("group") != group:
+                group = option.get("group")
+                if group:
+                    lines.append(f"{clean(group)}:")
+            text = clean(option.get("help", ""))
+            lines.append(f"- {option['option']}: {clean(option['name'])}" + (f". {text}" if text else ""))
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts) or "No special decisions wait for you."
 
 
 def event(m: Message) -> str:

@@ -345,3 +345,27 @@ def test_reload_of_an_older_save_ends_the_wait(tmp_path):
             assert ok and "# Turn 10" in text
 
     run(scenario())
+
+
+def test_decisions_list_their_options_and_how_to_settle_them(tmp_path):
+    vote = {
+        "kind": "league_vote", "votes": 3,
+        "options": [
+            {"option": "enact:4:1", "name": "Yes", "group": "Ban Luxury: Wine"},
+            {"option": "enact:4:0", "name": "No", "group": "Ban Luxury: Wine"},
+            {"option": "abstain", "name": "Do not cast these votes"},
+        ],
+    }
+
+    async def scenario():
+        async with playing(tmp_path) as (_, dll, client):
+            dll.replies["get_decisions"] = {"type": "decisions_result", "player_id": 0, "decisions": [vote]}
+            await dll.connect()
+            ok, text = await call(client, "get_decisions")
+            assert ok and "league vote, 3 votes to cast" in text
+            assert "Ban Luxury: Wine:\n- enact:4:1: Yes\n- enact:4:0: No" in text
+            await call(client, "choose_decision", kind="league_vote", option="enact:4:1", votes=3)
+            sent = dll.received[-1]
+            assert (sent["type"], sent["option"], sent["votes"]) == ("choose_decision", "enact:4:1", 3)
+
+    run(scenario())
