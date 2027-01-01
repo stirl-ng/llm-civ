@@ -11,11 +11,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from game_server.bridge import BridgeError
 from game_server.server import GameServer, build_mcp
 
 from . import harness as harnesses
@@ -37,6 +39,7 @@ class Options:
     save: Optional[str] = None  # file name of a modded save; None starts a new game
     new_game: NewGame = field(default_factory=NewGame)
     stop_at_turn: Optional[int] = None
+    tool_set: str = "all"  # only a label in the result so far
     game_port: int = 8770
     mcp_port: int = 8771
     load_seconds: float = 420.0  # from the launch to hello
@@ -106,9 +109,17 @@ class Run:
                 if active is not None and active > self.turn:
                     self.turn = active
                     logger.info("Turn %s", active)
+                    await self._log_standings()
                     if self.options.stop_at_turn is not None and active >= self.options.stop_at_turn:
                         return
             await state.wait_change(60)
+
+    async def _log_standings(self) -> None:
+        """Read every civ's numbers into the game log for the scorecard. The agent never sees this."""
+        try:
+            await self.game.bridge.request({"type": "get_demographics"})
+        except BridgeError as e:
+            logger.warning("No standings for turn %s: %s", self.turn, e)
 
     async def _keep_game(self) -> None:
         settings = self._first_settings()
@@ -213,6 +224,7 @@ class Run:
             "reason": reason,
             "turn": self.turn,
             "hours": round((time.time() - self.started) / 3600, 2),
+            "commit": _commit(),
             "game_id": state.game_id,
             "player_id": state.default_player,
             "game_over": state.game_over,
@@ -222,3 +234,13 @@ class Run:
         }
         (self.folder / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         return result
+
+
+def _commit() -> Optional[str]:
+    """The commit of this code, with "-dirty" when files differ from it."""
+    command = ["git", "describe", "--always", "--dirty", "--abbrev=12", "--exclude=*"]
+    try:
+        done = subprocess.run(command, cwd=Path(__file__).parent, capture_output=True, text=True)
+    except OSError:
+        return None
+    return done.stdout.strip() or None

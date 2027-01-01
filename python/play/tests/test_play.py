@@ -115,6 +115,9 @@ def test_plays_until_the_game_is_over(monkeypatch, tmp_path, ports):
     result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=20))
     assert (result["outcome"], result["turn"]) == ("finished", 20)
     assert result["game_over"]["winner_team"] == 0
+    log = [json.loads(line) for line in (tmp_path / f"game_{GAME_ID}.jsonl").read_text().splitlines()]
+    assert sum(m["type"] == "demographics_result" for m in log) == 9  # turns 12 to 20
+    assert result["commit"]
 
 
 def test_agent_that_stops_is_started_again(monkeypatch, tmp_path, ports):
