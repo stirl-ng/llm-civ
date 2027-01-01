@@ -2,10 +2,14 @@
   "active_player_id": 0,
   "players": [
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "French Empire",
       "is_human": true,
       "name": "Napoleon",
       "player_id": 0,
+      "score": 41,
       "stats": {
         "approval": 9,
         "food": 2,
@@ -15,13 +19,19 @@
         "military": 13,
         "population": 6000,
         "production": 6
-      }
+      },
+      "team": 0,
+      "techs": 2
     },
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "Polynesian Empire",
       "is_human": false,
       "name": "Kamehameha",
       "player_id": 1,
+      "score": 47,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -31,13 +41,19 @@
         "military": 11,
         "population": 6000,
         "production": 4
-      }
+      },
+      "team": 1,
+      "techs": 3
     },
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "Iroquois Empire",
       "is_human": false,
       "name": "Hiawatha",
       "player_id": 2,
+      "score": 43,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -47,13 +63,19 @@
         "military": 8,
         "population": 6000,
         "production": 5
-      }
+      },
+      "team": 2,
+      "techs": 3
     },
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "Republic of Venice",
       "is_human": false,
       "name": "Enrico Dandolo",
       "player_id": 3,
+      "score": 44,
       "stats": {
         "approval": 13,
         "food": 2,
@@ -63,13 +85,19 @@
         "military": 8,
         "population": 6000,
         "production": 4
-      }
+      },
+      "team": 3,
+      "techs": 3
     },
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "Mayan Empire",
       "is_human": false,
       "name": "Pacal",
       "player_id": 4,
+      "score": 42,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -79,13 +107,19 @@
         "military": 8,
         "population": 6000,
         "production": 5
-      }
+      },
+      "team": 4,
+      "techs": 2
     },
     {
+      "alive": true,
+      "cities": 1,
+      "citizens": 2,
       "civ": "Dutch Empire",
       "is_human": false,
       "name": "William",
       "player_id": 5,
+      "score": 43,
       "stats": {
         "approval": 13,
         "food": 2,
@@ -95,7 +129,9 @@
         "military": 8,
         "population": 6000,
         "production": 4
-      }
+      },
+      "team": 5,
+      "techs": 2
     }
   ],
   "rankings": {

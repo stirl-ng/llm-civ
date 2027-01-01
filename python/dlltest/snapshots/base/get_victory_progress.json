@@ -1,0 +1,71 @@
+{
+  "max_turns": 330,
+  "type": "get_victory_progress_result",
+  "victories": [
+    {
+      "name": "Time",
+      "victory": "VICTORY_TIME"
+    },
+    {
+      "name": "Science",
+      "projects": [
+        {
+          "done": 0,
+          "name": "SS Cockpit",
+          "needed": 1,
+          "others": [],
+          "technology": ""
+        },
+        {
+          "done": 0,
+          "name": "SS Stasis Chamber",
+          "needed": 1,
+          "others": [],
+          "technology": ""
+        },
+        {
+          "done": 0,
+          "name": "SS Engine",
+          "needed": 1,
+          "others": [],
+          "technology": ""
+        },
+        {
+          "done": 0,
+          "name": "SS Booster",
+          "needed": 3,
+          "others": [],
+          "technology": ""
+        }
+      ],
+      "victory": "VICTORY_SPACE_RACE"
+    },
+    {
+      "name": "Domination",
+      "original_capitals": [
+        {
+          "city": "Paris",
+          "held_by": "France",
+          "original_owner": "France"
+        }
+      ],
+      "victory": "VICTORY_DOMINATION"
+    },
+    {
+      "influence": [],
+      "influential_civilizations": 0,
+      "influential_needed": 5,
+      "name": "Cultural",
+      "tourism_per_turn_times100": 0,
+      "victory": "VICTORY_CULTURAL"
+    },
+    {
+      "congress_exists": false,
+      "name": "Diplomatic",
+      "united_nations": false,
+      "victory": "VICTORY_DIPLOMATIC",
+      "votes_needed": 35
+    }
+  ],
+  "your_score": 41
+}
