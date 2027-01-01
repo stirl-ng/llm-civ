@@ -145,6 +145,8 @@ class GameState:
         active = [pid for pid, p in self._players.items() if p.active_turn is not None]
         self._add_event(active[0] if len(active) == 1 else self.default_player, m)
 
+    _on_diplomatic_expired = _on_diplomatic_message
+
     def _on_tech_researched(self, m: Message) -> None:
         # The DLL sends this for every civ. A human sees only their own.
         if m.get("player") in self._players:

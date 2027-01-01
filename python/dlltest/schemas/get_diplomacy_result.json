@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "city_states": {
+      "items": {
+        "properties": {
+          "actions": {
+            "items": {
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ally": {
+            "type": "string"
+          },
+          "ally_influence": {
+            "type": "integer"
+          },
+          "at_war": {
+            "type": "boolean"
+          },
+          "influence": {
+            "type": "integer"
+          },
+          "is_ally": {
+            "type": "boolean"
+          },
+          "is_friend": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "personality": {
+            "type": "string"
+          },
+          "player_id": {
+            "type": "integer"
+          },
+          "quests": {
+            "items": {
+              "properties": {
+                "leader_score": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quest_type": {
+                  "type": "integer"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "turns_left": {
+                  "type": "integer"
+                },
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "your_score": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "name",
+                "quest_type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "trait": {
+            "type": "string"
+          },
+          "you_protect_it": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "actions",
+          "at_war",
+          "influence",
+          "is_ally",
+          "is_friend",
+          "name",
+          "player_id",
+          "quests",
+          "you_protect_it"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "civilizations": {
+      "items": {
+        "properties": {
+          "ask_opinion_about": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "at_war": {
+            "type": "boolean"
+          },
+          "attitude": {
+            "type": "string"
+          },
+          "can_declare_war": {
+            "type": "boolean"
+          },
+          "civilization": {
+            "type": "string"
+          },
+          "declared_friendship": {
+            "type": "boolean"
+          },
+          "defensive_pact": {
+            "type": "boolean"
+          },
+          "era": {
+            "type": "string"
+          },
+          "joint_war_about": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "leader": {
+            "type": "string"
+          },
+          "player_id": {
+            "type": "integer"
+          },
+          "research_agreement": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "their_borders_open_to_you": {
+            "type": "boolean"
+          },
+          "they_denounced_you": {
+            "type": "boolean"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "you_denounced_them": {
+            "type": "boolean"
+          },
+          "your_borders_open_to_them": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at_war",
+          "can_declare_war",
+          "civilization",
+          "declared_friendship",
+          "defensive_pact",
+          "era",
+          "leader",
+          "player_id",
+          "research_agreement",
+          "score",
+          "their_borders_open_to_you",
+          "they_denounced_you",
+          "you_denounced_them",
+          "your_borders_open_to_them"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "unmet_civilizations": {
+      "type": "integer"
+    },
+    "your_score": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "city_states",
+    "civilizations",
+    "request_id",
+    "type",
+    "unmet_civilizations",
+    "your_score"
+  ],
+  "title": "get_diplomacy_result",
+  "type": "object"
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "sites": {
+      "items": {
+        "properties": {
+          "is_coastal": {
+            "type": "boolean"
+          },
+          "is_fresh_water": {
+            "type": "boolean"
+          },
+          "is_river": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "integer"
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_coastal",
+          "is_fresh_water",
+          "is_river",
+          "value",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "total": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "sites",
+    "total",
+    "type"
+  ],
+  "title": "get_settle_sites_result",
+  "type": "object"
+}

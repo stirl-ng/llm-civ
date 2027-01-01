@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "animation": {
+      "type": "integer"
+    },
+    "answers": {
+      "items": {
+        "properties": {
+          "answer": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "text"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "data1": {
+      "type": "integer"
+    },
+    "deal": {
+      "properties": {
+        "duration": {
+          "type": "integer"
+        },
+        "from_player": {
+          "type": "integer"
+        },
+        "items": {
+          "items": {
+            "properties": {
+              "data1": {
+                "type": "integer"
+              },
+              "data2": {
+                "type": "integer"
+              },
+              "data3": {
+                "type": "integer"
+              },
+              "duration": {
+                "type": "integer"
+              },
+              "final_turn": {
+                "type": "integer"
+              },
+              "flag1": {
+                "type": "boolean"
+              },
+              "from_player": {
+                "type": "integer"
+              },
+              "item_type": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "data1",
+              "data2",
+              "data3",
+              "duration",
+              "final_turn",
+              "flag1",
+              "from_player",
+              "item_type",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "to_player": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "duration",
+        "from_player",
+        "items",
+        "to_player"
+      ],
+      "type": "object"
+    },
+    "diplo_ui_state": {
+      "type": "integer"
+    },
+    "game_id": {
+      "type": "integer"
+    },
+    "message": {
+      "type": "string"
+    },
+    "no_answer": {
+      "type": "string"
+    },
+    "player": {
+      "type": "integer"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "question_id": {
+      "type": "integer"
+    },
+    "turn": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "animation",
+    "diplo_ui_state",
+    "game_id",
+    "message",
+    "player",
+    "player_name",
+    "turn",
+    "type"
+  ],
+  "title": "diplomatic_message",
+  "type": "object"
+}

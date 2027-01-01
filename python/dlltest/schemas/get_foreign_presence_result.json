@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "cities": {
+      "items": {
+        "properties": {
+          "at_war": {
+            "type": "boolean"
+          },
+          "hit_points": {
+            "type": "integer"
+          },
+          "is_capital": {
+            "type": "boolean"
+          },
+          "is_city_state": {
+            "type": "boolean"
+          },
+          "is_visible": {
+            "type": "boolean"
+          },
+          "max_hit_points": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "player_id": {
+            "type": "integer"
+          },
+          "population": {
+            "type": "integer"
+          },
+          "strength": {
+            "type": "integer"
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at_war",
+          "is_capital",
+          "is_city_state",
+          "is_visible",
+          "name",
+          "owner_name",
+          "player_id",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "map_width": {
+      "type": "integer"
+    },
+    "map_wraps_x": {
+      "type": "boolean"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "units": {
+      "items": {
+        "properties": {
+          "at_war": {
+            "type": "boolean"
+          },
+          "hit_points": {
+            "type": "integer"
+          },
+          "is_combat_unit": {
+            "type": "boolean"
+          },
+          "is_embarked": {
+            "type": "boolean"
+          },
+          "max_hit_points": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "player_id": {
+            "type": "integer"
+          },
+          "ranged_strength": {
+            "type": "integer"
+          },
+          "strength": {
+            "type": "integer"
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at_war",
+          "hit_points",
+          "is_combat_unit",
+          "is_embarked",
+          "max_hit_points",
+          "name",
+          "owner_name",
+          "player_id",
+          "ranged_strength",
+          "strength",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "cities",
+    "map_width",
+    "map_wraps_x",
+    "request_id",
+    "type",
+    "units"
+  ],
+  "title": "get_foreign_presence_result",
+  "type": "object"
+}

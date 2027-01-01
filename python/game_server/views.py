@@ -180,6 +180,30 @@ def decisions(r: Message) -> str:
     return "\n\n".join(parts) or "No special decisions wait for you."
 
 
+def offer(deal: Message, leader: Optional[int]) -> str:
+    """The two sides of a deal that an AI leader offers, and how to answer."""
+    items = deal.get("items", [])
+    sides = []
+    for who, theirs in (("They give", True), ("You give", False)):
+        given = [i.get("text") or json.dumps(i) for i in items if (i.get("from_player") == leader) is theirs]
+        sides.append(f"{who}: {clean(', '.join(given)) or 'nothing'}.")
+    return f"Deal offered. {' '.join(sides)} answer_trade_offer(ai_player_id={leader}, accept=...) answers it."
+
+
+def question(m: Message) -> str:
+    """The answers that a leader's question can have, and how to give one."""
+    lines = [f"answer_leader(question_id={m['question_id']}, answer=...) answers it:"]
+    for a in m["answers"]:
+        lines.append(f"  {a['answer']}. {clean(a['text'])}" + (f" ({clean(a['note'])})" if "note" in a else ""))
+    return "\n".join(lines)
+
+
+def no_answer(m: Message) -> str:
+    """Until when an offer or a question stands, and what it means to leave it."""
+    until = f"It stands until the end of turn {m['turn'] + 1}. " if "turn" in m else ""
+    return f"{until}No answer: {m['no_answer']}."
+
+
 def event(m: Message) -> str:
     kind, turn = m["type"], m.get("turn")
     prefix = f"[turn {turn}] " if turn is not None else ""
@@ -189,10 +213,18 @@ def event(m: Message) -> str:
         if m.get("x", -1) >= 0 and m.get("y", -1) >= 0:
             text += f" (at {m['x']},{m['y']})"
         return prefix + text
+    if kind in ("diplomatic_message", "diplomatic_expired"):
+        leader = f"{m['player_name']} (player {m.get('player')})" if m.get("player_name") else f"Player {m.get('player')}"
+    if kind == "diplomatic_expired":
+        return f"{prefix}The {m['what']} from {leader} has expired. {m['effect']}"
     if kind == "diplomatic_message":
-        text = f"Player {m.get('player')} says: {clean(m.get('message', '')) or '(nothing)'}"
+        text = f"{leader} says: {clean(m.get('message', '')) or '(nothing)'}"
         if deal := m.get("deal"):
-            text += f" Deal on the table: {json.dumps(deal)}"
+            text += f" {offer(deal, m.get('player'))}"
+        if m.get("answers"):
+            text += f" {question(m)}"
+        if "no_answer" in m:
+            text += f"{chr(10) + '  ' if m.get('answers') else ' '}{no_answer(m)}"
         return prefix + text
     if kind == "tech_researched":
         return f"{prefix}Research finished: tech {m.get('tech')}"
@@ -207,7 +239,7 @@ def events(items: Iterable[Message]) -> str:
 
 def briefing(
     turn: int, new: list[Message], status: Message, city_reply: Message,
-    unit_reply: Message, tech_reply: Message, blocker_reply: Message,
+    unit_reply: Message, tech_reply: Message, blocker_reply: Message, foreign: str,
 ) -> str:
     date = f" ({status['turn_string']})" if status.get("turn_string") else ""
     return "\n\n".join([
@@ -216,6 +248,7 @@ def briefing(
         f"## Empire\n{empire(status)}",
         f"## Cities\n{cities(city_reply)}",
         f"## Units\n{units(unit_reply)}",
+        f"## Foreign units in sight, and foreign cities\n{foreign}",
         f"## Research\n{research(tech_reply)}",
         f"## Must be settled before the turn can end\n{blockers(blocker_reply)}",
     ])
@@ -227,14 +260,16 @@ def briefing(
 def hex_distance(x1: int, y1: int, x2: int, y2: int, width: int = 0) -> int:
     """Tiles between two plots. Odd rows are shifted half a tile right.
 
-    Pass the map width when the map wraps around east to west.
+    Pass the map width when the map wraps around east to west (see wrap_width).
     """
-    if width:
-        half = width // 2
-        x2 = x1 + (x2 - x1 + half) % width - half
-    q1, q2 = x1 - (y1 - (y1 & 1)) // 2, x2 - (y2 - (y2 & 1)) // 2
-    dq, dr = q2 - q1, y2 - y1
-    return max(abs(dq), abs(dr), abs(dq + dr))
+    dr = y2 - y1
+    dq = (x2 - y2 // 2) - (x1 - y1 // 2)
+    return min(max(abs(q), abs(dr), abs(q + dr)) for q in ((dq - width, dq, dq + width) if width else (dq,)))
+
+
+def wrap_width(reply: Message) -> int:
+    """The width to pass to hex_distance: 0 on a map with edges. Most map types wrap."""
+    return reply["map_width"] if reply.get("map_wraps_x", True) else 0
 
 
 def tile(t: Message) -> str:
@@ -245,8 +280,8 @@ def tile(t: Message) -> str:
         if t["is_hills"]:
             parts.append("hills")
     if t["feature_type"] >= 0:
-        # Higher numbers are natural wonders; the DLL sends no name for them yet.
-        parts.append(FEATURE.get(t["feature_type"], f"natural wonder or feature {t['feature_type']}"))
+        # Natural wonders are features too, and only the DLL knows their names.
+        parts.append(FEATURE.get(t["feature_type"]) or clean(t.get("feature_name", f"feature {t['feature_type']}")))
     if t.get("is_river"):
         parts.append("river")
     if name := t.get("resource_name"):
@@ -257,13 +292,20 @@ def tile(t: Message) -> str:
     if "route_type" in t:
         parts.append(ROUTE.get(t["route_type"], "route") + (" (pillaged)" if t.get("route_pillaged") else ""))
     if "owner_id" in t:
-        parts.append(f"owned by player {t['owner_id']}")
+        name = f"{clean(t['owner_name'])} (player {t['owner_id']})" if "owner_name" in t else f"player {t['owner_id']}"
+        parts.append(f"owned by {name}")
+    if "yields" in t:
+        parts.append("+".join(f"{v} {k}" for k, v in t["yields"].items()) or "no yields")
     if not t["is_visible"]:
         parts.append("in fog, as last seen")
     return ", ".join(parts)
 
 
-def map_region(tiles_reply: Message, units_reply: Message, cities_reply: Message, x: int, y: int, radius: int) -> str:
+def map_region(
+    tiles_reply: Message, units_reply: Message, cities_reply: Message, others: dict[tuple[int, int], list[str]],
+    x: int, y: int, radius: int,
+) -> str:
+    """`others` is what foreign players have on each tile."""
     width = tiles_reply["map_width"]
     here: dict[tuple[int, int], list[str]] = {}
     for c in cities_reply["cities"]:
@@ -273,17 +315,17 @@ def map_region(tiles_reply: Message, units_reply: Message, cities_reply: Message
 
     rows = []
     for t in tiles_reply["tiles"]:
-        distance = hex_distance(x, y, t["x"], t["y"], width)
+        distance = hex_distance(x, y, t["x"], t["y"], wrap_width(tiles_reply))
         if distance <= radius:
             text = f"({t['x']},{t['y']}) distance {distance}: {tile(t)}"
-            if found := here.get((t["x"], t["y"])):
+            if found := here.get((t["x"], t["y"]), []) + others.get((t["x"], t["y"]), []):
                 text += " | " + ", ".join(found)
             rows.append((distance, t["y"], t["x"], text))
     rows.sort()
     header = (
-        f"Revealed tiles within {radius} of ({x},{y}). The map is {width} wide and {tiles_reply['map_height']} high; "
-        "y grows to the north. Tiles not listed are unexplored.\n"
-        "The game does not report foreign units, foreign cities or tile yields here yet."
+        f"Revealed tiles within {radius} of ({x},{y}). The map is {width} wide and {tiles_reply['map_height']} high, "
+        f"and {'wraps around from east to west' if wrap_width(tiles_reply) else 'does not wrap around'}; "
+        "y grows to the north. Tiles not listed are unexplored."
     )
     return header + "\n" + ("\n".join(r[3] for r in rows) or "No tile in this area is revealed.")
 

@@ -1,6 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "action": {
+      "type": "string"
+    },
+    "ai_player_id": {
+      "type": "integer"
+    },
     "error": {
       "properties": {
         "code": {
@@ -27,7 +33,6 @@
     }
   },
   "required": [
-    "error",
     "request_id",
     "success",
     "type"

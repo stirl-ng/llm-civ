@@ -21,6 +21,10 @@ class FakeDll:
         self.active = True
         self.received: list[Message] = []
         self.replies: dict[str, Any] = {}  # message type -> reply, or a function of the request
+        # Not in the recordings yet, and every briefing reads it.
+        self.replies["get_foreign_presence"] = {
+            "type": "get_foreign_presence_result", "map_width": 80, "units": [], "cities": [],
+        }
         self.auto_next_turn = True
 
     async def connect(self, protocol: int = 2) -> Message:

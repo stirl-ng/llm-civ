@@ -37,6 +37,10 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="Turns for test_soak to end (default 0: skip the soak).",
     )
     parser.addoption(
+        "--any-game", action="store_true",
+        help="Accept a game that is not a known test save. Only for test_coordinates.py and test_leaders.py.",
+    )
+    parser.addoption(
         "--update-schemas", action="store_true",
         help="Merge every message seen into schemas/<type>.json instead of checking against it.",
     )
@@ -81,7 +85,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 # Run order. Reads go before writes so they see the save as loaded; turn tests
 # go last because they end the turn. test_coverage needs no game, so it runs first.
-_MODULE_ORDER = ["test_coverage", "test_snapshots", "test_commands", "test_writes", "test_turns"]
+_MODULE_ORDER = ["test_coverage", "test_snapshots", "test_commands", "test_writes", "test_coordinates", "test_leaders", "test_turns"]
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -92,7 +96,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     items.sort(key=rank)  # stable: keeps file order within a module
 
 
-def _identify(transport: DllTransport) -> Game:
+def _identify(transport: DllTransport, any_game: bool) -> Game:
     try:
         event = transport.next_event(types=_IDENTITY_EVENTS, timeout=12)
     except TransportError as e:
@@ -107,6 +111,8 @@ def _identify(transport: DllTransport) -> Game:
             # need the save exactly as loaded.
             return Game(name, game_id, event.get("player_id"), turn, info)
 
+    if any_game:
+        return Game("unknown", game_id, event.get("player_id"), turn, {"turn": turn})
     known = ", ".join(f"'dlltest_{name}'" for name in saves)
     pytest.exit(
         f"The loaded game (game_id {game_id}, turn {turn}) is not a known test save. "
@@ -134,7 +140,7 @@ def _connection(pytestconfig: pytest.Config, schemas: SchemaBook):
     except TransportError as e:
         transport.stop()
         pytest.exit(str(e), returncode=3)
-    game = _identify(transport)
+    game = _identify(transport, pytestconfig.getoption("--any-game"))
     yield transport, game
     transport.stop()
 

@@ -1,0 +1,32 @@
+{
+  "actions": [
+    {
+      "action": "MISSION_SKIP",
+      "help": "The Unit will perform no action this turn.",
+      "name": "Do Nothing"
+    },
+    {
+      "action": "MISSION_ALERT",
+      "help": "The Unit will wake upon seeing an enemy. The unit receives a defensive bonus.",
+      "name": "Alert"
+    },
+    {
+      "action": "MISSION_FORTIFY",
+      "help": "The Unit remains inactive until the player provides it new orders. The unit receives a defensive bonus.",
+      "name": "Fortify"
+    },
+    {
+      "action": "AUTOMATE_EXPLORE",
+      "help": "This order tells the unit to explore the uncharted regions on the map. The unit will continue to move until it has run out of places to explore.",
+      "name": "Explore (Automated)"
+    },
+    {
+      "action": "COMMAND_DELETE",
+      "help": "Click on this order to remove the unit from play.",
+      "name": "[COLOR_WARNING_TEXT]Delete the Unit[ENDCOLOR]"
+    }
+  ],
+  "type": "get_unit_actions_result",
+  "unit_id": 1049,
+  "unit_name": "Scout"
+}

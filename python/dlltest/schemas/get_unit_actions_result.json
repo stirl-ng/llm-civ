@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "actions": {
+      "items": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "needs_target": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "properties": {
+                "connection": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "yields": {
+                  "properties": {
+                    "their_gold_times100": {
+                      "type": "integer"
+                    },
+                    "your_gold_times100": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "error": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "type": {
+      "type": "string"
+    },
+    "unit_id": {
+      "type": "integer"
+    },
+    "unit_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "type"
+  ],
+  "title": "get_unit_actions_result",
+  "type": "object"
+}

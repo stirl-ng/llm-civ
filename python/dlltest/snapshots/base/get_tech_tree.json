@@ -1,0 +1,1320 @@
+{
+  "techs": [
+    {
+      "can_research": false,
+      "cost": 12,
+      "era": "Ancient Era",
+      "known": true,
+      "name": "Agriculture",
+      "requires": [],
+      "tech_id": 0,
+      "unlocks": [
+        "Construct a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 23,
+      "era": "Ancient Era",
+      "known": true,
+      "name": "Pottery",
+      "requires": [
+        "Agriculture"
+      ],
+      "tech_id": 1,
+      "unlocks": [
+        "Shrine",
+        "Granary"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 23,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Animal Husbandry",
+      "requires": [
+        "Agriculture"
+      ],
+      "tech_id": 2,
+      "unlocks": [
+        "Caravan",
+        "Construct a [LINK=IMPROVEMENT_PASTURE]Pasture[\\LINK]",
+        "reveals Horses"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 23,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Archery",
+      "requires": [
+        "Agriculture"
+      ],
+      "tech_id": 3,
+      "unlocks": [
+        "Archer",
+        "Temple of Artemis"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 23,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Mining",
+      "requires": [
+        "Agriculture"
+      ],
+      "tech_id": 4,
+      "unlocks": [
+        "Construct a [LINK=IMPROVEMENT_MINE]Mine[\\LINK]",
+        "Chop Down a [LINK=FEATURE_FOREST]Forest[\\LINK]"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Sailing",
+      "requires": [
+        "Pottery"
+      ],
+      "tech_id": 5,
+      "unlocks": [
+        "Work Boat",
+        "Trireme",
+        "Cargo Ship",
+        "Create [LINK=IMPROVEMENT_FISHING_BOATS]Fishing Boats[\\LINK]",
+        "Create [LINK=IMPROVEMENT_FISHING_BOATS]Fishing Boats[\\LINK]"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Calendar",
+      "requires": [
+        "Pottery"
+      ],
+      "tech_id": 6,
+      "unlocks": [
+        "Stonehenge",
+        "Stone Works",
+        "Construct a [LINK=IMPROVEMENT_PLANTATION]Plantation[\\LINK]"
+      ]
+    },
+    {
+      "can_research": true,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Writing",
+      "requires": [
+        "Pottery"
+      ],
+      "tech_id": 7,
+      "unlocks": [
+        "Library",
+        "Great Library"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Trapping",
+      "requires": [
+        "Animal Husbandry"
+      ],
+      "tech_id": 8,
+      "unlocks": [
+        "Circus",
+        "Construct a [LINK=IMPROVEMENT_CAMP]Camp[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "The Wheel",
+      "requires": [
+        "Animal Husbandry",
+        "Archery"
+      ],
+      "tech_id": 9,
+      "unlocks": [
+        "Chariot Archer",
+        "Water Mill",
+        "Construct a [LINK=CONCEPT_MOVEMENT]Road[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Masonry",
+      "requires": [
+        "Mining"
+      ],
+      "tech_id": 10,
+      "unlocks": [
+        "Walls",
+        "Pyramids",
+        "Mausoleum of Halicarnassus",
+        "Construct a [LINK=IMPROVEMENT_QUARRY]Quarry[\\LINK]",
+        "Clear a [LINK=FEATURE_FOREST]Marsh[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 35,
+      "era": "Ancient Era",
+      "known": false,
+      "name": "Bronze Working",
+      "requires": [
+        "Mining"
+      ],
+      "tech_id": 11,
+      "unlocks": [
+        "Spearman",
+        "Barracks",
+        "Statue of Zeus",
+        "Remove [LINK=FEATURE_JUNGLE]Jungle[\\LINK]",
+        "reveals Iron"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 55,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Optics",
+      "requires": [
+        "Sailing"
+      ],
+      "tech_id": 12,
+      "unlocks": [
+        "Lighthouse",
+        "Great Lighthouse"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 69,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Horseback Riding",
+      "requires": [
+        "The Wheel",
+        "Trapping"
+      ],
+      "tech_id": 13,
+      "unlocks": [
+        "Horseman",
+        "Stable",
+        "Circus Maximus",
+        "Caravansary"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 69,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Mathematics",
+      "requires": [
+        "The Wheel"
+      ],
+      "tech_id": 14,
+      "unlocks": [
+        "Catapult",
+        "Courthouse",
+        "Hanging Gardens"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 69,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Construction",
+      "requires": [
+        "Masonry",
+        "The Wheel"
+      ],
+      "tech_id": 15,
+      "unlocks": [
+        "Composite Bowman",
+        "Colosseum",
+        "Terracotta Army",
+        "Construct a [LINK=IMPROVEMENT_LUMBERMILL]Lumber Mill[\\LINK]",
+        "Construct a [LINK=IMPROVEMENT_TERRACE_FARM]Terrace Farm[\\LINK]",
+        "Construct a [LINK=IMPROVEMENT_MOAI]Moai[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 115,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Philosophy",
+      "requires": [
+        "Calendar",
+        "Writing"
+      ],
+      "tech_id": 16,
+      "unlocks": [
+        "Temple",
+        "National College",
+        "Oracle"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 115,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Drama and Poetry",
+      "requires": [
+        "Writing"
+      ],
+      "tech_id": 17,
+      "unlocks": [
+        "Amphitheater",
+        "National Epic",
+        "Writers' Guild",
+        "Parthenon"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 115,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Currency",
+      "requires": [
+        "Mathematics"
+      ],
+      "tech_id": 18,
+      "unlocks": [
+        "Mint",
+        "Market",
+        "Petra"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 115,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Engineering",
+      "requires": [
+        "Mathematics",
+        "Construction"
+      ],
+      "tech_id": 19,
+      "unlocks": [
+        "Great Wall",
+        "Aqueduct",
+        "Construct a [LINK=IMPROVEMENT_FORT]Fort[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 115,
+      "era": "Classical Era",
+      "known": false,
+      "name": "Iron Working",
+      "requires": [
+        "Bronze Working"
+      ],
+      "tech_id": 20,
+      "unlocks": [
+        "Swordsman",
+        "Heroic Epic",
+        "Colossus"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 181,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Theology",
+      "requires": [
+        "Philosophy",
+        "Drama and Poetry"
+      ],
+      "tech_id": 21,
+      "unlocks": [
+        "Garden",
+        "Hagia Sophia",
+        "Grand Temple",
+        "Great Mosque of Djenne",
+        "Borobudur"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 181,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Civil Service",
+      "requires": [
+        "Drama and Poetry",
+        "Horseback Riding",
+        "Currency"
+      ],
+      "tech_id": 22,
+      "unlocks": [
+        "Pikeman",
+        "Landsknecht",
+        "Chichen Itza"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 181,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Guilds",
+      "requires": [
+        "Currency"
+      ],
+      "tech_id": 23,
+      "unlocks": [
+        "East India Company",
+        "Machu Picchu",
+        "Artists' Guild",
+        "Construct a [LINK=IMPROVEMENT_TRADING_POST]Trading Post[\\LINK]",
+        "Construct a [LINK=IMPROVEMENT_POLDER]Polder[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 181,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Metal Casting",
+      "requires": [
+        "Engineering",
+        "Iron Working"
+      ],
+      "tech_id": 24,
+      "unlocks": [
+        "Forge",
+        "Workshop"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 247,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Compass",
+      "requires": [
+        "Optics",
+        "Theology"
+      ],
+      "tech_id": 25,
+      "unlocks": [
+        "Galleass",
+        "Harbor"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 320,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Education",
+      "requires": [
+        "Theology",
+        "Civil Service"
+      ],
+      "tech_id": 26,
+      "unlocks": [
+        "University",
+        "Oxford University",
+        "Angkor Wat"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 320,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Chivalry",
+      "requires": [
+        "Civil Service",
+        "Guilds"
+      ],
+      "tech_id": 27,
+      "unlocks": [
+        "Knight",
+        "Castle",
+        "Alhambra",
+        "Construct a [LINK=IMPROVEMENT_KASBAH]Kasbah[\\LINK]",
+        "Construct a [LINK=IMPROVEMENT_CHATEAU]Chateau[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 320,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Machinery",
+      "requires": [
+        "Engineering",
+        "Guilds"
+      ],
+      "tech_id": 28,
+      "unlocks": [
+        "Crossbowman",
+        "Ironworks",
+        "Construct a [LINK=IMPROVEMENT_BRAZILWOOD_CAMP]Brazilwood Camp[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 320,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Physics",
+      "requires": [
+        "Metal Casting"
+      ],
+      "tech_id": 29,
+      "unlocks": [
+        "Trebuchet",
+        "Notre Dame"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 320,
+      "era": "Medieval Era",
+      "known": false,
+      "name": "Steel",
+      "requires": [
+        "Metal Casting"
+      ],
+      "tech_id": 30,
+      "unlocks": [
+        "Longswordsman",
+        "Armory"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 515,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Astronomy",
+      "requires": [
+        "Compass",
+        "Education"
+      ],
+      "tech_id": 31,
+      "unlocks": [
+        "Caravel",
+        "Observatory"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 515,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Acoustics",
+      "requires": [
+        "Education"
+      ],
+      "tech_id": 32,
+      "unlocks": [
+        "Opera House",
+        "Sistine Chapel",
+        "Musicians' Guild"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 515,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Banking",
+      "requires": [
+        "Education",
+        "Chivalry"
+      ],
+      "tech_id": 33,
+      "unlocks": [
+        "Bank",
+        "Forbidden Palace",
+        "Constabulary"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 515,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Printing Press",
+      "requires": [
+        "Machinery",
+        "Physics",
+        "Chivalry"
+      ],
+      "tech_id": 34,
+      "unlocks": [
+        "Zoo",
+        "Leaning Tower of Pisa",
+        "Globe Theatre"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 515,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Gunpowder",
+      "requires": [
+        "Physics",
+        "Steel"
+      ],
+      "tech_id": 35,
+      "unlocks": [
+        "Musketeer",
+        "Himeji Castle"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 760,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Navigation",
+      "requires": [
+        "Astronomy"
+      ],
+      "tech_id": 36,
+      "unlocks": [
+        "Frigate",
+        "Privateer",
+        "Seaport",
+        "Construct a [LINK=IMPROVEMENT_FEITORIA]Feitoria[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 760,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Architecture",
+      "requires": [
+        "Acoustics",
+        "Banking"
+      ],
+      "tech_id": 37,
+      "unlocks": [
+        "Hermitage",
+        "Porcelain Tower",
+        "Taj Mahal",
+        "Uffizi"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 760,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Economics",
+      "requires": [
+        "Banking",
+        "Printing Press"
+      ],
+      "tech_id": 38,
+      "unlocks": [
+        "Windmill"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 760,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Metallurgy",
+      "requires": [
+        "Gunpowder",
+        "Printing Press"
+      ],
+      "tech_id": 39,
+      "unlocks": [
+        "Lancer",
+        "Arsenal",
+        "Red Fort"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 760,
+      "era": "Renaissance Era",
+      "known": false,
+      "name": "Chemistry",
+      "requires": [
+        "Gunpowder"
+      ],
+      "tech_id": 40,
+      "unlocks": [
+        "Cannon"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Archaeology",
+      "requires": [
+        "Navigation",
+        "Architecture"
+      ],
+      "tech_id": 41,
+      "unlocks": [
+        "Archaeologist",
+        "Museum",
+        "Louvre",
+        "Construct an [LINK=IMPROVEMENT_ARCHAEOLOGICAL_DIG]Archaeological Dig[\\LINK]",
+        "reveals Antiquity Site"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Scientific Theory",
+      "requires": [
+        "Economics",
+        "Architecture"
+      ],
+      "tech_id": 42,
+      "unlocks": [
+        "Public School"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Industrialization",
+      "requires": [
+        "Economics"
+      ],
+      "tech_id": 43,
+      "unlocks": [
+        "Gatling Gun",
+        "Factory",
+        "Big Ben",
+        "reveals Coal"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Rifling",
+      "requires": [
+        "Economics",
+        "Metallurgy"
+      ],
+      "tech_id": 44,
+      "unlocks": [
+        "Rifleman"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Military Science",
+      "requires": [
+        "Chemistry",
+        "Metallurgy"
+      ],
+      "tech_id": 45,
+      "unlocks": [
+        "Cavalry",
+        "Military Academy",
+        "Brandenburg Gate"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1058,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Fertilizer",
+      "requires": [
+        "Chemistry"
+      ],
+      "tech_id": 46,
+      "unlocks": []
+    },
+    {
+      "can_research": false,
+      "cost": 1554,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Biology",
+      "requires": [
+        "Archaeology",
+        "Scientific Theory"
+      ],
+      "tech_id": 47,
+      "unlocks": [
+        "Hospital",
+        "Construct a [LINK=IMPROVEMENT_WELL]Well[\\LINK]",
+        "reveals Oil"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1554,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Electricity",
+      "requires": [
+        "Scientific Theory"
+      ],
+      "tech_id": 48,
+      "unlocks": [
+        "Hydro Plant",
+        "Stock Exchange",
+        "Police Station",
+        "reveals Aluminum"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1554,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Steam Power",
+      "requires": [
+        "Rifling",
+        "Industrialization",
+        "Scientific Theory"
+      ],
+      "tech_id": 49,
+      "unlocks": [
+        "Ironclad"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 1554,
+      "era": "Industrial Era",
+      "known": false,
+      "name": "Dynamite",
+      "requires": [
+        "Fertilizer",
+        "Military Science"
+      ],
+      "tech_id": 50,
+      "unlocks": [
+        "Artillery"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2050,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Refrigeration",
+      "requires": [
+        "Electricity",
+        "Biology"
+      ],
+      "tech_id": 51,
+      "unlocks": [
+        "Submarine",
+        "Stadium",
+        "Hotel",
+        "Create [LINK=IMPROVEMENT_OFFSHORE_PLATFORM]Offshore Platform[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2050,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Radio",
+      "requires": [
+        "Electricity"
+      ],
+      "tech_id": 52,
+      "unlocks": [
+        "Broadcast Tower",
+        "Eiffel Tower",
+        "National Intelligence Agency",
+        "Broadway"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2050,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Replaceable Parts",
+      "requires": [
+        "Steam Power",
+        "Electricity"
+      ],
+      "tech_id": 53,
+      "unlocks": [
+        "Great War Infantry",
+        "Foreign Legion",
+        "Military Base",
+        "Statue of Liberty"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2050,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Flight",
+      "requires": [
+        "Steam Power"
+      ],
+      "tech_id": 54,
+      "unlocks": [
+        "Triplane",
+        "Great War Bomber",
+        "Prora"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2050,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Railroad",
+      "requires": [
+        "Steam Power",
+        "Dynamite"
+      ],
+      "tech_id": 55,
+      "unlocks": [
+        "Kremlin",
+        "Neuschwanstein",
+        "Construct a [LINK=CONCEPT_MOVEMENT]Railroad[\\LINK]"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2712,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Plastics",
+      "requires": [
+        "Radio",
+        "Replaceable Parts"
+      ],
+      "tech_id": 56,
+      "unlocks": [
+        "Infantry",
+        "Research Lab",
+        "Cristo Redentor"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2712,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Electronics",
+      "requires": [
+        "Replaceable Parts",
+        "Flight"
+      ],
+      "tech_id": 57,
+      "unlocks": [
+        "Battleship",
+        "Carrier"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2712,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Ballistics",
+      "requires": [
+        "Railroad",
+        "Flight"
+      ],
+      "tech_id": 58,
+      "unlocks": [
+        "Anti-Aircraft Gun",
+        "Machine Gun"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 2712,
+      "era": "Modern Era",
+      "known": false,
+      "name": "Combustion",
+      "requires": [
+        "Railroad"
+      ],
+      "tech_id": 59,
+      "unlocks": [
+        "Destroyer",
+        "Landship"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 3373,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Penicillin",
+      "requires": [
+        "Refrigeration",
+        "Plastics"
+      ],
+      "tech_id": 60,
+      "unlocks": [
+        "Marine",
+        "Medical Lab"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 3373,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Atomic Theory",
+      "requires": [
+        "Plastics",
+        "Electronics"
+      ],
+      "tech_id": 61,
+      "unlocks": [
+        "reveals Uranium"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 3373,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Radar",
+      "requires": [
+        "Electronics",
+        "Ballistics"
+      ],
+      "tech_id": 62,
+      "unlocks": [
+        "Paratrooper",
+        "Fighter",
+        "Bomber",
+        "Airport"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 3373,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Combined Arms",
+      "requires": [
+        "Ballistics",
+        "Combustion"
+      ],
+      "tech_id": 63,
+      "unlocks": [
+        "Tank",
+        "Anti-Tank Gun",
+        "Pentagon"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 4233,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Ecology",
+      "requires": [
+        "Atomic Theory",
+        "Penicillin"
+      ],
+      "tech_id": 64,
+      "unlocks": [
+        "Solar Plant",
+        "Sydney Opera House",
+        "Recycling Center"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 4233,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Nuclear Fission",
+      "requires": [
+        "Atomic Theory",
+        "Radar"
+      ],
+      "tech_id": 65,
+      "unlocks": [
+        "Atomic Bomb",
+        "Bazooka",
+        "Nuclear Plant"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 4233,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Rocketry",
+      "requires": [
+        "Radar"
+      ],
+      "tech_id": 66,
+      "unlocks": [
+        "Rocket Artillery",
+        "Mobile SAM"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 4233,
+      "era": "Atomic Era",
+      "known": false,
+      "name": "Computers",
+      "requires": [
+        "Radar",
+        "Combined Arms"
+      ],
+      "tech_id": 67,
+      "unlocks": [
+        "Helicopter Gunship",
+        "Great Firewall"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Telecommunications",
+      "requires": [
+        "Ecology"
+      ],
+      "tech_id": 68,
+      "unlocks": [
+        "Nuclear Submarine",
+        "Bomb Shelter",
+        "CN Tower",
+        "National Visitor Center"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Mobile Tactics",
+      "requires": [
+        "Ecology",
+        "Nuclear Fission"
+      ],
+      "tech_id": 69,
+      "unlocks": [
+        "Mechanized Infantry"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Advanced Ballistics",
+      "requires": [
+        "Nuclear Fission",
+        "Rocketry"
+      ],
+      "tech_id": 70,
+      "unlocks": [
+        "Guided Missile",
+        "Nuclear Missile",
+        "SS Booster"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Satellites",
+      "requires": [
+        "Rocketry"
+      ],
+      "tech_id": 71,
+      "unlocks": [
+        "SS Cockpit",
+        "Hubble Space Telescope"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Robotics",
+      "requires": [
+        "Rocketry",
+        "Computers"
+      ],
+      "tech_id": 72,
+      "unlocks": [
+        "Missile Cruiser",
+        "Spaceship Factory"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5093,
+      "era": "Information Era",
+      "known": false,
+      "name": "Lasers",
+      "requires": [
+        "Computers"
+      ],
+      "tech_id": 73,
+      "unlocks": [
+        "Modern Armor",
+        "Jet Fighter"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "The Internet",
+      "requires": [
+        "Telecommunications"
+      ],
+      "tech_id": 74,
+      "unlocks": []
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "Globalization",
+      "requires": [
+        "Telecommunications"
+      ],
+      "tech_id": 75,
+      "unlocks": []
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "Particle Physics",
+      "requires": [
+        "Telecommunications",
+        "Mobile Tactics",
+        "Advanced Ballistics"
+      ],
+      "tech_id": 76,
+      "unlocks": [
+        "SS Engine"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "Nuclear Fusion",
+      "requires": [
+        "Advanced Ballistics",
+        "Satellites",
+        "Robotics"
+      ],
+      "tech_id": 77,
+      "unlocks": [
+        "Giant Death Robot"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "Nanotechnology",
+      "requires": [
+        "Robotics"
+      ],
+      "tech_id": 78,
+      "unlocks": [
+        "SS Stasis Chamber",
+        "XCOM Squad"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 5821,
+      "era": "Information Era",
+      "known": false,
+      "name": "Stealth",
+      "requires": [
+        "Robotics",
+        "Lasers"
+      ],
+      "tech_id": 79,
+      "unlocks": [
+        "Stealth Bomber"
+      ]
+    },
+    {
+      "can_research": false,
+      "cost": 6284,
+      "era": "Information Era",
+      "known": false,
+      "name": "Future Tech",
+      "requires": [
+        "The Internet",
+        "Globalization",
+        "Particle Physics",
+        "Nuclear Fusion",
+        "Nanotechnology",
+        "Stealth"
+      ],
+      "tech_id": 80,
+      "unlocks": []
+    }
+  ],
+  "type": "get_tech_tree_result"
+}

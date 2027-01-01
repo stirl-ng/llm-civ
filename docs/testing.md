@@ -28,6 +28,8 @@ First time on a machine: `.\scripts\install-test-saves.ps1` copies the test save
 | `test_snapshots.py` | `snapshot` | fresh save | Read replies match `snapshots/<save>/*.json` |
 | `test_commands.py` | `smoke` | yes | Each read answers with its type and keys; bad input gets an error with its `request_id`, and the DLL still answers a ping |
 | `test_writes.py` | `smoke` | fresh save | Each write command, then a read-back of the game; commands the save cannot carry out are refused |
+| `test_coordinates.py` | `smoke` | yes, any game with `--any-game` | The DLL and the Python code mean the same tile by (x, y), and a position off the map is rejected |
+| `test_leaders.py` | `smoke` | yes, any game with `--any-game` | What AI leaders ask, each answer to it, offers, talks, and what no answer does. Skips without a met leader, and the test save has none |
 | `test_turns.py` | `smoke`, `soak` | yes | Ending a turn pushes the next `turn_start` and heartbeats keep coming |
 
 Every reply and pushed event is also checked against `schemas/<type>.json` (JSON Schema). The schemas are the first draft of the protocol v2 message spec.
@@ -40,9 +42,12 @@ Useful options:
 | `--soak-turns 20` | Also end 20 turns and report the turn where the DLL hangs or crashes |
 | `--update-schemas` | Merge every message seen into its schema instead of checking it. Review the diff before committing |
 | `--update-snapshots` | Rewrite the snapshots from this run. Commit them with the DLL change that caused them |
+| `--any-game` | Accept a game that is not a test save. For `test_leaders.py`, and for `test_coordinates.py`: `pytest dlltest/test_coordinates.py --any-game -v`, once on a small map and once on a large one |
 | `--connect-timeout 60` | Wait longer for the DLL to connect |
 
-The run order is fixed in `conftest.py`: coverage, snapshots, reads, writes, turns.
+The run order is fixed in `conftest.py`: coverage, snapshots, reads, writes, coordinates, leaders, turns.
+
+`test_leaders.py` needs a game where you have met leaders and, for four of the questions, a city-state. Any game around turn 40 will do. It makes leaders speak with `test_leader_statement`, which the DLL accepts only if Civ V was started with the environment variable `CIV_LLM_TEST` set. It declares wars and breaks promises, so do not save that game.
 
 A schema only knows the reply shapes it has seen. If a run fails only because a reply took a shape the schema has not seen yet (a success where drafting saw a refusal), merge the logged replies instead of reloading and drafting again, then review the diff:
 
