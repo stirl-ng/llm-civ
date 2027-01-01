@@ -47,7 +47,6 @@ The numbers come from the Demographics screen, which the driver logs for every c
 ## Limits
 
 - Logs from before `science_per_turn` was added have it only for the player. They are rated on the other stats, so a jump in science hardly shows there.
-- In runs of commit 1f26707 and earlier, the game had no city-states, whatever `new_game.city_states` in `result.json` says. Do not compare them with later runs unless that value is corrected to 0.
 - DLLs from before the plain counts (`citizens`, `techs`) give only the screen's figures: population is then estimated, and techs are the rounded literacy percentage. Ratings from before and after that change differ a little.
 - When a Codex session is resumed, its totals may include the earlier sessions, so its tokens are marked `~`.
 - Logs from v1 can be read, but v1 recorded rivals only when the agent asked, so most have no rating.
