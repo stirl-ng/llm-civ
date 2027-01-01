@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "attack_targets": {
+      "items": {
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "border_growth": {
+      "properties": {
+        "culture_needed": {
+          "type": "integer"
+        },
+        "culture_per_turn_times100": {
+          "type": "integer"
+        },
+        "culture_stored_times100": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "culture_needed",
+        "culture_per_turn_times100",
+        "culture_stored_times100"
+      ],
+      "type": "object"
+    },
+    "buildings": {
+      "items": {
+        "properties": {
+          "building_type": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "specialist": {
+            "type": "string"
+          },
+          "specialist_slots": {
+            "type": "integer"
+          },
+          "specialists": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "building_type",
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "city_id": {
+      "type": "integer"
+    },
+    "error": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "focus": {
+      "type": "string"
+    },
+    "hit_points": {
+      "type": "integer"
+    },
+    "is_blockaded": {
+      "type": "boolean"
+    },
+    "is_puppet": {
+      "type": "boolean"
+    },
+    "is_razing": {
+      "type": "boolean"
+    },
+    "max_hit_points": {
+      "type": "integer"
+    },
+    "name": {
+      "type": "string"
+    },
+    "population": {
+      "type": "integer"
+    },
+    "purchases": {
+      "items": {
+        "properties": {
+          "building_type": {
+            "type": "integer"
+          },
+          "can_buy_now": {
+            "type": "boolean"
+          },
+          "cost": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit_type": {
+            "type": "integer"
+          },
+          "yield": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "can_buy_now",
+          "cost",
+          "name",
+          "yield"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "resistance_turns": {
+      "type": "integer"
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "tiles_for_sale": {
+      "items": {
+        "properties": {
+          "cost": {
+            "type": "integer"
+          },
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "yields": {
+            "properties": {
+              "food": {
+                "type": "integer"
+              },
+              "gold": {
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "cost",
+          "x",
+          "y",
+          "yields"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "type": {
+      "type": "string"
+    },
+    "worked_tiles": {
+      "items": {
+        "properties": {
+          "x": {
+            "type": "integer"
+          },
+          "y": {
+            "type": "integer"
+          },
+          "yields": {
+            "properties": {
+              "food": {
+                "type": "integer"
+              },
+              "gold": {
+                "type": "integer"
+              },
+              "production": {
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "yields"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "x": {
+      "type": "integer"
+    },
+    "y": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "request_id",
+    "type"
+  ],
+  "title": "get_city_result",
+  "type": "object"
+}

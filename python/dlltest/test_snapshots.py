@@ -33,8 +33,14 @@ READS = [
     "get_demographics",
     "get_notifications",
     "get_visible_tiles",
+    "get_foreign_presence",
+    "get_settle_sites",
+    "get_diplomacy",
+    "get_resources",
+    "get_victory_progress",
+    "get_tech_tree",
 ]
-PER_UNIT_READS = ["get_unit_promotions", "get_reachable_tiles", "get_unit_build_options"]
+PER_UNIT_READS = ["get_unit_promotions", "get_reachable_tiles", "get_unit_build_options", "get_unit_actions"]
 
 
 def normalize(value):
@@ -80,6 +86,7 @@ def test_unit_read_matches_snapshot(dll, call, snapshot, command):
         snapshot(f"{command}_{unit['id']}", dll.request({"type": command, "unit_id": unit["id"]}))
 
 
-def test_city_production_matches_snapshot(dll, call, snapshot):
+@pytest.mark.parametrize("command", ["get_city_production", "get_city"])
+def test_city_read_matches_snapshot(dll, call, snapshot, command):
     for city in call("get_cities", "cities_result")["cities"]:
-        snapshot(f"get_city_production_{city['id']}", dll.request({"type": "get_city_production", "city_id": city["id"]}))
+        snapshot(f"{command}_{city['id']}", dll.request({"type": command, "city_id": city["id"]}))

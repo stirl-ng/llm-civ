@@ -1,6 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "error": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
     "player_id": {
       "type": "integer"
     },
@@ -21,9 +36,6 @@
     }
   },
   "required": [
-    "player_id",
-    "religion_id",
-    "religion_name",
     "request_id",
     "success",
     "type"

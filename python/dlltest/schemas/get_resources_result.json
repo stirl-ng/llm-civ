@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "resources": {
+      "items": {
+        "properties": {
+          "available": {
+            "type": "integer"
+          },
+          "exported": {
+            "type": "integer"
+          },
+          "from_city_states": {
+            "type": "integer"
+          },
+          "imported": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "usage": {
+            "type": "string"
+          },
+          "used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available",
+          "exported",
+          "from_city_states",
+          "imported",
+          "name",
+          "resource_type",
+          "total",
+          "usage",
+          "used"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "resources",
+    "type"
+  ],
+  "title": "get_resources_result",
+  "type": "object"
+}
