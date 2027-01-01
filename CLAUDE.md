@@ -72,6 +72,8 @@ Check these first when debugging. The runner log shows LLM errors directly; the 
 
 For deeper post-game analysis: `python -m orchestrator.analyze_logs [--game-id ID] [--output json|text]` — parses a JSONL log and summarizes failure patterns, repeated errors, and missing tool coverage.
 
+(v2) To see where the time of each turn goes: `python -m game_server.timing RUN_FOLDER` — splits each turn into agent, server, game and the other civilizations, and lists the slowest commands and tools.
+
 ## Gotchas
 
 - `game_id` = `CvPreGame::mapRandomSeed()` — not sequential, changes each new game load.

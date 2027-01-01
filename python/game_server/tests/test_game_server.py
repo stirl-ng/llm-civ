@@ -293,7 +293,8 @@ def test_log_keeps_the_exchange(tmp_path):
             await call(client, "get_empire")
     run(scenario())
     entries = [json.loads(line) for line in (tmp_path / f"game_{GAME_ID}.jsonl").read_text().splitlines()]
-    assert [e["type"] for e in entries] == ["hello", "get_player_status", "player_status_result"]
+    assert [e["type"] for e in entries] == ["hello", "get_player_status", "player_status_result", "tool_call"]
+    assert (entries[-1]["tool"], entries[-1]["ok"]) == ("get_empire", True) and entries[-1]["seconds"] >= 0
 
 
 @pytest.mark.parametrize("a,b,width,expected", [

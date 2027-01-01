@@ -5,6 +5,7 @@ Each tool is defined once, here. Clients read the schemas from tools/list.
 
 from __future__ import annotations
 
+import functools
 import json
 import time
 from typing import Any, Literal, Optional
@@ -176,7 +177,19 @@ def build_mcp(game: GameServer) -> MCPServer:
     mcp = MCPServer("civ5", instructions=INSTRUCTIONS)
 
     def tool(fn):
-        return mcp.tool(structured_output=False)(fn)
+        @functools.wraps(fn)
+        async def timed(*args, **kwargs):
+            start, ok = time.monotonic(), False
+            try:
+                result = await fn(*args, **kwargs)
+                ok = True
+                return result
+            finally:
+                # For game_server.timing. It is written at the end of the call.
+                game.log.write("tool", {
+                    "type": "tool_call", "tool": fn.__name__, "ok": ok, "seconds": round(time.monotonic() - start, 3),
+                })
+        return mcp.tool(structured_output=False)(timed)
 
     # --- Turn ---------------------------------------------------------------
 
