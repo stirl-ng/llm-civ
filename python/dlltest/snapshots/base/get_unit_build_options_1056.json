@@ -7,7 +7,10 @@
           "build_name": "Construct a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]",
           "build_type": 2,
           "improvement_name": "Farm",
-          "turns_required": 402
+          "turns": 5,
+          "yield_change": {
+            "food": 1
+          }
         }
       ],
       "current_improvement": -1,
@@ -22,7 +25,10 @@
           "build_name": "Construct a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]",
           "build_type": 2,
           "improvement_name": "Farm",
-          "turns_required": 402
+          "turns": 5,
+          "yield_change": {
+            "food": 1
+          }
         }
       ],
       "current_improvement": -1,

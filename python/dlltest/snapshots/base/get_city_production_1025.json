@@ -3,14 +3,29 @@
   "city_name": "Paris",
   "constructable_buildings": [
     {
+      "cost": 26,
+      "help": "The Monument increases the [ICON_CULTURE] Culture of a city, speeding the growth of the city's territory and the civilization's acquisition of Social Policies.",
       "id": 28,
+      "maintenance": 1,
       "name": "Monument",
-      "turns": 5
+      "progress": 0,
+      "turns": 5,
+      "yield_percent": {},
+      "yields": {
+        "culture": 2
+      }
     },
     {
+      "cost": 26,
       "id": 100,
+      "maintenance": 1,
       "name": "Shrine",
-      "turns": 5
+      "progress": 0,
+      "turns": 5,
+      "yield_percent": {},
+      "yields": {
+        "faith": 1
+      }
     }
   ],
   "creatable_projects": [],
@@ -23,23 +38,41 @@
   "maintainable_processes": [],
   "trainable_units": [
     {
+      "cost": 71,
+      "help": "Founds new Cities to expand your empire.[NEWLINE][NEWLINE][ICON_FOOD] Growth of the City is stopped while this Unit is being built.",
       "id": 0,
+      "moves": 2,
       "name": "Settler",
+      "progress": 0,
       "turns": 9
     },
     {
+      "cost": 46,
+      "help": "Improves [ICON_FOOD] Food [ICON_PRODUCTION] Production and [ICON_GOLD] Gold by constructing Improvements on map tiles outside of Cities.",
       "id": 1,
+      "moves": 2,
       "name": "Worker",
+      "progress": 0,
       "turns": 8
     },
     {
+      "cost": 16,
+      "help": "Excellent at exploring, this Unit is not slowed by rough terrain, but is vulnerable to attack.",
       "id": 82,
+      "moves": 2,
       "name": "Scout",
+      "progress": 0,
+      "strength": 5,
       "turns": 3
     },
     {
+      "cost": 26,
+      "help": "Fairly weak early-game military Unit.",
       "id": 83,
+      "moves": 2,
       "name": "Warrior",
+      "progress": 0,
+      "strength": 8,
       "turns": 5
     }
   ],
