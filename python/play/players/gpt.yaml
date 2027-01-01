@@ -1,0 +1,5 @@
+# GPT in Codex. Runs on a ChatGPT plan or an API key, whichever Codex is signed in with.
+harness: codex
+model: gpt-6.2-sol
+effort: medium
+context: 200000

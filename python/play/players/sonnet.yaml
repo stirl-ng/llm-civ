@@ -1,0 +1,5 @@
+# Claude Sonnet in Claude Code. Runs on a Claude plan or an API key, whichever Claude Code is signed in with.
+harness: claude
+model: claude-sonnet-5-6
+effort: medium
+context: 200000

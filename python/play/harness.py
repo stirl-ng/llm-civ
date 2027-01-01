@@ -9,9 +9,12 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
+
+from .player import Player
 
 SERVER = "civ5"
 
@@ -36,22 +39,37 @@ START = "Your game of Civilization V is waiting. Read the notes in this folder i
 RESUME = "The game is still going, and it is turn {turn}. Carry on playing."
 
 
+PROMPT_FILE = "instructions.md"
+# Claude Code summarizes this many tokens before the limit it is given (measured with 2.1.358).
+CLAUDE_MARGIN = 33_000
+PI_KEEPS = 20_000  # the newest tokens that Pi leaves out of its summary. This is its default
+
+
 @dataclass(frozen=True)
 class Harness:
-    instruction_file: str
-    setup: Callable[[Path, str, float], None]
-    command: Callable[[Path, Optional[str], bool, str], list[str]]  # workspace, model, resume, prompt
+    instruction_file: str  # what the harness reads on top of its own prompt
+    setup: Callable[[Path, Player, str, float], None]
+    command: Callable[[Path, Player, bool, str], list[str]]  # workspace, player, resume, prompt
     env: dict[str, str]
 
 
-def _claude_setup(workspace: Path, url: str, wait: float) -> None:
+def _claude_setup(workspace: Path, player: Player, url: str, wait: float) -> None:
     server = {"type": "http", "url": url, "timeout": int(wait * 1000)}
     (workspace / ".mcp.json").write_text(json.dumps({"mcpServers": {SERVER: server}}, indent=2))
 
 
-def _claude_command(workspace: Path, model: Optional[str], resume: bool, prompt: str) -> list[str]:
+def _claude_command(workspace: Path, player: Player, resume: bool, prompt: str) -> list[str]:
+    options = ["--continue"] if resume else []
+    if player.model:
+        options += ["--model", player.model]
+    if player.effort:
+        options += ["--effort", player.effort]
+    if player.context:
+        options += ["--autocompact", str(player.context + CLAUDE_MARGIN)]
+    if player.prompt == "game":
+        options += ["--system-prompt-file", str(workspace / PROMPT_FILE)]
     return [
-        "claude", "-p", prompt, *(["--continue"] if resume else []), *(["--model", model] if model else []),
+        "claude", "-p", prompt, *options,
         "--output-format", "stream-json", "--verbose",
         "--strict-mcp-config", "--mcp-config", str(workspace / ".mcp.json"),
         # The person's own settings, hooks and instructions stay out of the game.
@@ -61,37 +79,73 @@ def _claude_command(workspace: Path, model: Optional[str], resume: bool, prompt:
     ]
 
 
-def _codex_setup(workspace: Path, url: str, wait: float) -> None:
+def _codex_setup(workspace: Path, player: Player, url: str, wait: float) -> None:
     folder = workspace / ".codex-game"
     folder.mkdir(exist_ok=True)
     (folder / "server.json").write_text(json.dumps({"url": url, "tool_timeout_sec": wait}))
 
 
-def _codex_command(workspace: Path, model: Optional[str], resume: bool, prompt: str) -> list[str]:
+def _codex_command(workspace: Path, player: Player, resume: bool, prompt: str) -> list[str]:
     server = json.loads((workspace / ".codex-game" / "server.json").read_text())
+    # Single quotes: on Windows the command passes through cmd.exe, which double quotes can confuse.
     settings = [
-        f'mcp_servers.{SERVER}.url="{server["url"]}"',
+        f"mcp_servers.{SERVER}.url='{server['url']}'",
         f"mcp_servers.{SERVER}.tool_timeout_sec={server['tool_timeout_sec']}",
-        f'mcp_servers.{SERVER}.default_tools_approval_mode="approve"',
+        f"mcp_servers.{SERVER}.default_tools_approval_mode='approve'",
         f"mcp_servers.{SERVER}.required=true",
-        'approval_policy="never"', 'sandbox_mode="workspace-write"', 'web_search="disabled"',
+        # Codex shows MCP tools only through a search, unless that way is closed.
+        f"mcp_servers.{SERVER}.omit_tools_from=['deferred']",
+        "approval_policy='never'", "sandbox_mode='workspace-write'", "web_search='disabled'",
+        # The shell stays: without it Codex can write its notes but not read them.
+        "agents.enabled=false", "features.goals=false", "features.view_image=false", "skills.include_instructions=false",
     ]
+    if player.effort:
+        settings.append(f"model_reasoning_effort='{player.effort}'")
+    if player.context:
+        settings.append(f"model_auto_compact_token_limit={player.context}")
+    if player.prompt == "game":
+        settings += [f"model_instructions_file='{(workspace / PROMPT_FILE).as_posix()}'", "project_doc_max_bytes=0"]
+    if player.base_url:
+        provider = player.provider or "custom"
+        settings += [
+            f"model_provider='{provider}'", f"model_providers.{provider}.name='{provider}'",
+            f"model_providers.{provider}.base_url='{player.base_url}'", f"model_providers.{provider}.wire_api='responses'",
+        ]
+        if player.key_env:
+            settings.append(f"model_providers.{provider}.env_key='{player.key_env}'")
     options = [part for setting in settings for part in ("-c", setting)]
-    options += ["--json", "--skip-git-repo-check", *(["--model", model] if model else [])]
+    options += ["--json", "--skip-git-repo-check", "--ignore-user-config"]
+    if player.model:
+        options += ["--model", player.model]
     return ["codex", "exec", *options, *(["resume", "--last"] if resume else []), prompt]
 
 
-def _pi_setup(workspace: Path, url: str, wait: float) -> None:
+def _pi_setup(workspace: Path, player: Player, url: str, wait: float) -> None:
     (workspace / ".pi").mkdir(exist_ok=True)
     server = {"url": url, "exposure": "direct", "timeout": int(wait)}
     (workspace / ".pi" / "mcp.json").write_text(json.dumps({"mcpServers": {SERVER: server}}, indent=2))
+    if player.context:
+        # Pi counts from the other end: how much of the model's window stays free.
+        reserve = player.model_window - player.context
+        settings = {"compaction": {"enabled": True, "reserveTokens": reserve, "keepRecentTokens": PI_KEEPS}}
+        (workspace / ".pi" / "settings.json").write_text(json.dumps(settings, indent=2))
 
 
-def _pi_command(workspace: Path, model: Optional[str], resume: bool, prompt: str) -> list[str]:
-    return [
-        "pi", *(["--continue"] if resume else []), *(["--model", model] if model else []),
-        "--mode", "json", "--tools", f"read,write,edit,mcp__{SERVER}__*", "-p", prompt,
-    ]
+def _pi_command(workspace: Path, player: Player, resume: bool, prompt: str) -> list[str]:
+    # Without --approve Pi skips the .pi folder, and the player has no game tools.
+    # The person's own extensions, skills and instructions stay out of the game.
+    options = ["--approve", "--no-extensions", "-e", "builtin:mcp", "--no-skills", "--no-prompt-templates"]
+    if resume:
+        options.append("--continue")
+    if player.provider:
+        options += ["--provider", player.provider]
+    if player.model:
+        options += ["--model", player.model]
+    if player.effort:
+        options += ["--thinking", player.effort]
+    if player.prompt == "game":
+        options += ["--system-prompt", str(workspace / PROMPT_FILE), "--append-system-prompt", "", "--no-context-files"]
+    return ["pi", *options, "--mode", "json", "--tools", f"read,write,edit,mcp__{SERVER}__*", "-p", prompt]
 
 
 HARNESSES = {
@@ -101,13 +155,73 @@ HARNESSES = {
 }
 
 
-def prepare(name: str, workspace: Path, url: str, wait: float) -> Harness:
+def check(player: Player) -> None:
+    """Find what would spoil the run, before the game starts."""
+    if player.harness == "pi":
+        _check_pi(player)
+    if player.harness != "codex":
+        return
+    known = subprocess.run(resolve(["codex", "exec", "--help"]), capture_output=True, text=True, timeout=30)
+    if "--ignore-user-config" not in known.stdout:
+        raise ValueError(f"{version('codex') or 'This Codex'} is too old to play. Update it: npm install -g @openai/codex")
+    if player.prompt != "game":
+        return
+    home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    for name in ("AGENTS.override.md", "AGENTS.md"):
+        if (home / name).exists():
+            raise ValueError(
+                f"Codex would play with the personal instructions in {home / name}, and it has no switch for that. "
+                "Set CODEX_HOME to another folder, run `codex login` once, and start again"
+            )
+
+
+def _pi_sign_in(player: Player) -> dict[str, str]:
+    """Whether and how Pi is signed in to the provider, without the credential."""
+    command = resolve(["pi", "auth", "check", "--provider", player.provider, "--json", "--no-refresh"])
+    done = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    try:
+        return json.loads(done.stdout)
+    except json.JSONDecodeError:
+        raise ValueError(f"Pi did not say how it is signed in: {done.stderr.strip()}") from None
+
+
+def _check_pi(player: Player) -> None:
+    found = _pi_sign_in(player)
+    if found.get("status") != "ready":
+        raise ValueError(f"Pi is not signed in to {player.provider}. Run `pi auth login {player.provider} --api-key`")
+    # Signed in with a Claude account, Pi tells the model that it is Claude Code. And a Claude plan is for
+    # Anthropic's own apps: https://code.claude.com/docs/en/legal-and-compliance
+    # Pi calls an account token from the environment an api_key too.
+    token = "ANTHROPIC_OAUTH_TOKEN" in os.environ or "sk-ant-oat" in os.environ.get("ANTHROPIC_API_KEY", "")
+    if player.provider == "anthropic" and (token or found.get("authType") != "api_key"):
+        raise ValueError(
+            "Pi is signed in to Claude with an account, not with an API key. Run `pi auth login anthropic --api-key`, "
+            "and unset ANTHROPIC_OAUTH_TOKEN if it is set"
+        )
+
+
+def sign_in(player: Player) -> Optional[str]:
+    """"api_key" or "oauth", for the results. Only Pi says it."""
+    return _pi_sign_in(player).get("authType") if player.harness == "pi" else None
+
+
+def prepare(player: Player, workspace: Path, url: str, wait: float) -> Harness:
     """Make the agent's folder. Files from an earlier part of the same run stay."""
-    harness = HARNESSES[name]
+    harness = HARNESSES[player.harness]
     workspace.mkdir(parents=True, exist_ok=True)
-    (workspace / harness.instruction_file).write_text(INSTRUCTIONS, encoding="utf-8")
-    harness.setup(workspace, url, wait)
+    file = PROMPT_FILE if player.prompt == "game" else harness.instruction_file
+    (workspace / file).write_text(INSTRUCTIONS, encoding="utf-8", newline="\n")
+    harness.setup(workspace, player, url, wait)
     return harness
+
+
+def version(name: str) -> Optional[str]:
+    """What the installed harness calls its version. An update can change how a player plays."""
+    try:
+        done = subprocess.run(resolve([name, "--version"]), capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return (done.stdout.strip() or done.stderr.strip()) or None
 
 
 def environment(harness: Harness) -> dict[str, str]:

@@ -14,6 +14,7 @@ from game_server.tests.fake_dll import GAME_ID, FakeDll
 from play import driver, harness
 from play.civ import NewGame, build_script
 from play.driver import Options, Run
+from play.player import Player
 
 # Ends turns until the server says the game is over, or until it has ended `limit` turns.
 AGENT = """
@@ -113,7 +114,8 @@ def play(monkeypatch, tmp_path, ports, civ, turns_per_session=100, **options):
     )
     monkeypatch.setitem(harness.HARNESSES, "fake", fake)
     monkeypatch.setenv("PYTHONPATH", ":".join(sys.path))
-    settings = Options(harness="fake", game_port=ports[0], mcp_port=ports[1], retry_seconds=0.01, **options)
+    player = Player("fake", "fake", without=options.pop("without", ()), tool_set=options.pop("tool_set", "all"))
+    settings = Options(player, game_port=ports[0], mcp_port=ports[1], retry_seconds=0.01, **options)
     run = Run(settings, tmp_path, civ)
     result = asyncio.run(asyncio.wait_for(run.play(), 50))
     assert json.loads((tmp_path / "result.json").read_text())["outcome"] == result["outcome"]
@@ -163,6 +165,14 @@ def test_stops_at_the_turn_limit(monkeypatch, tmp_path, ports):
     assert (result["outcome"], result["reason"]) == ("stopped", "reached turn 14")
     assert [s["exit_code"] for s in result["sessions"]] == [0], "the agent stops by itself, so its usage is logged"
     assert "goodbye" in (tmp_path / "agent_001.jsonl").read_text()
+
+
+def test_agent_does_not_get_the_tools_left_out(monkeypatch, tmp_path, ports):
+    result = play(
+        monkeypatch, tmp_path, ports, FakeCiv(ports[0], 15), without=("end_turn",), tool_set="no-end", max_idle_sessions=0
+    )
+    assert (result["outcome"], result["turn"]) == ("failed", 12), "without end_turn the game cannot move on"
+    assert result["options"]["tool_set"] == "no-end"
 
 
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
