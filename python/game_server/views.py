@@ -207,7 +207,7 @@ def events(items: Iterable[Message]) -> str:
 
 def briefing(
     turn: int, new: list[Message], status: Message, city_reply: Message,
-    unit_reply: Message, tech_reply: Message, blocker_reply: Message,
+    unit_reply: Message, tech_reply: Message, blocker_reply: Message, foreign: str,
 ) -> str:
     date = f" ({status['turn_string']})" if status.get("turn_string") else ""
     return "\n\n".join([
@@ -216,6 +216,7 @@ def briefing(
         f"## Empire\n{empire(status)}",
         f"## Cities\n{cities(city_reply)}",
         f"## Units\n{units(unit_reply)}",
+        f"## Foreign units in sight, and foreign cities\n{foreign}",
         f"## Research\n{research(tech_reply)}",
         f"## Must be settled before the turn can end\n{blockers(blocker_reply)}",
     ])
@@ -245,8 +246,8 @@ def tile(t: Message) -> str:
         if t["is_hills"]:
             parts.append("hills")
     if t["feature_type"] >= 0:
-        # Higher numbers are natural wonders; the DLL sends no name for them yet.
-        parts.append(FEATURE.get(t["feature_type"], f"natural wonder or feature {t['feature_type']}"))
+        # Natural wonders are features too, and only the DLL knows their names.
+        parts.append(FEATURE.get(t["feature_type"]) or clean(t.get("feature_name", f"feature {t['feature_type']}")))
     if t.get("is_river"):
         parts.append("river")
     if name := t.get("resource_name"):
@@ -257,13 +258,20 @@ def tile(t: Message) -> str:
     if "route_type" in t:
         parts.append(ROUTE.get(t["route_type"], "route") + (" (pillaged)" if t.get("route_pillaged") else ""))
     if "owner_id" in t:
-        parts.append(f"owned by player {t['owner_id']}")
+        name = f"{clean(t['owner_name'])} (player {t['owner_id']})" if "owner_name" in t else f"player {t['owner_id']}"
+        parts.append(f"owned by {name}")
+    if "yields" in t:
+        parts.append("+".join(f"{v} {k}" for k, v in t["yields"].items()) or "no yields")
     if not t["is_visible"]:
         parts.append("in fog, as last seen")
     return ", ".join(parts)
 
 
-def map_region(tiles_reply: Message, units_reply: Message, cities_reply: Message, x: int, y: int, radius: int) -> str:
+def map_region(
+    tiles_reply: Message, units_reply: Message, cities_reply: Message, others: dict[tuple[int, int], list[str]],
+    x: int, y: int, radius: int,
+) -> str:
+    """`others` is what foreign players have on each tile."""
     width = tiles_reply["map_width"]
     here: dict[tuple[int, int], list[str]] = {}
     for c in cities_reply["cities"]:
@@ -276,14 +284,13 @@ def map_region(tiles_reply: Message, units_reply: Message, cities_reply: Message
         distance = hex_distance(x, y, t["x"], t["y"], width)
         if distance <= radius:
             text = f"({t['x']},{t['y']}) distance {distance}: {tile(t)}"
-            if found := here.get((t["x"], t["y"])):
+            if found := here.get((t["x"], t["y"]), []) + others.get((t["x"], t["y"]), []):
                 text += " | " + ", ".join(found)
             rows.append((distance, t["y"], t["x"], text))
     rows.sort()
     header = (
         f"Revealed tiles within {radius} of ({x},{y}). The map is {width} wide and {tiles_reply['map_height']} high; "
-        "y grows to the north. Tiles not listed are unexplored.\n"
-        "The game does not report foreign units, foreign cities or tile yields here yet."
+        "y grows to the north. Tiles not listed are unexplored."
     )
     return header + "\n" + ("\n".join(r[3] for r in rows) or "No tile in this area is revealed.")
 
