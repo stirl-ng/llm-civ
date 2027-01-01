@@ -173,7 +173,7 @@ def prepare(player: Player, workspace: Path, url: str, wait: float) -> Harness:
     harness = HARNESSES[player.harness]
     workspace.mkdir(parents=True, exist_ok=True)
     file = PROMPT_FILE if player.prompt == "game" else harness.instruction_file
-    (workspace / file).write_text(INSTRUCTIONS, encoding="utf-8")
+    (workspace / file).write_text(INSTRUCTIONS, encoding="utf-8", newline="\n")
     harness.setup(workspace, player, url, wait)
     return harness
 

@@ -50,6 +50,8 @@ def who(request, monkeypatch, tmp_path):
     (home / ".codex/config.toml").write_text(f'developer_instructions = "{PERSONAL}"')
     for name in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(home))
+    # On Windows Codex finds the home folder without these variables, so it would use the real one.
+    monkeypatch.setenv("CODEX_HOME", str(home / ".codex"))
     for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
         monkeypatch.setenv(name, "not-a-key")
     return chosen
