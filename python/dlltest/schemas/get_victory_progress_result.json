@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "max_turns": {
+      "type": "integer"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "victories": {
+      "items": {
+        "properties": {
+          "congress_exists": {
+            "type": "boolean"
+          },
+          "influence": {
+            "items": {
+              "properties": {
+                "civilization": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "string"
+                },
+                "per_turn_times100": {
+                  "type": "integer"
+                },
+                "percent": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "civilization",
+                "level",
+                "per_turn_times100",
+                "percent"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "influential_civilizations": {
+            "type": "integer"
+          },
+          "influential_needed": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "original_capitals": {
+            "items": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "held_by": {
+                  "type": "string"
+                },
+                "original_owner": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city",
+                "held_by",
+                "original_owner"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "properties": {
+                "done": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "needed": {
+                  "type": "integer"
+                },
+                "others": {
+                  "items": {
+                    "properties": {
+                      "civilization": {
+                        "type": "string"
+                      },
+                      "done": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "civilization",
+                      "done"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "technology": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "done",
+                "name",
+                "needed",
+                "others",
+                "technology"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "tourism_per_turn_times100": {
+            "type": "integer"
+          },
+          "united_nations": {
+            "type": "boolean"
+          },
+          "victory": {
+            "type": "string"
+          },
+          "votes_needed": {
+            "type": "integer"
+          },
+          "your_votes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "victory"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "your_score": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "max_turns",
+    "request_id",
+    "type",
+    "victories",
+    "your_score"
+  ],
+  "title": "get_victory_progress_result",
+  "type": "object"
+}

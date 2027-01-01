@@ -114,6 +114,25 @@ def test_unit_build(call):
     assert result(call, "unit_build", unit_id=worker["id"], build_type=build)["success"] is True
 
 
+def test_unit_action(call):
+    worker = unit_named(call, "Worker")
+    listed = {a["action"] for a in result(call, "get_unit_actions", unit_id=worker["id"])["actions"]}
+    action, activity = next(
+        ((a, b) for a, b in (("MISSION_SLEEP", "SLEEP"), ("MISSION_SKIP", "HOLD")) if a in listed), (None, None)
+    )
+    if action is None:
+        pytest.skip(f"the worker can neither sleep nor skip: {listed}")
+    assert result(call, "unit_action", unit_id=worker["id"], action=action)["success"] is True
+    assert units_by_id(call)[worker["id"]]["activity"] == activity
+
+
+def test_city_focus(call):
+    city = call("get_cities", "cities_result")["cities"][0]["id"]
+    for focus in ("gold", "default"):
+        assert result(call, "city_focus", city_id=city, action=focus)["success"] is True
+        assert result(call, "get_city", city_id=city)["focus"] == focus
+
+
 # --- Refusals: valid commands the base save cannot carry out ---------------
 # The DLL must answer with a clear error, not crash or hang.
 
@@ -153,15 +172,13 @@ def test_adopt_policy_refused_without_culture(call):
     assert response.get("success") is False, response
 
 
-STI_21 = pytest.mark.xfail(strict=True, reason="STI-21: the DLL skips the faith / Great Prophet requirements")
-
-
 @pytest.mark.parametrize(
     "msg_type,args",
     [
-        pytest.param("select_pantheon", {"belief_id": 0}, marks=STI_21),
-        pytest.param("found_religion", {"religion_id": 1, "founder_belief_id": 0, "follower_belief_id": 0}, marks=STI_21),
-        ("enhance_religion", {"enhancer_belief_id": 0}),
+        # STI-21: these gave a pantheon or a religion for free.
+        ("select_pantheon", {"belief_id": 0}),
+        ("found_religion", {"religion_id": 1, "founder_belief_id": 0, "follower_belief_id": 0}),
+        ("enhance_religion", {"follower2_belief_id": 0, "enhancer_belief_id": 0}),
         ("city_capture_decision", {"city_id": 1, "action": "puppet"}),
         ("trade_respond", {"ai_player_id": 1, "accept": False}),
         ("choose_goody_hut_reward", {"goody_id": 0}),

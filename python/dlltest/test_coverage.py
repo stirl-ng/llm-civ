@@ -6,16 +6,22 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CVGAME = HERE.parents[1] / "Community-Patch-DLL" / "CvGameCoreDLL_Expansion2" / "CvGame.cpp"
+SOURCE = HERE.parents[1] / "Community-Patch-DLL" / "CvGameCoreDLL_Expansion2"
+# Where commands are dispatched: file, and the function that does it.
+DISPATCH = {"CvGame.cpp": "void CvGame::HandlePipeCommand", "PipeViews.cpp": "bool PipeViews::Handle"}
 
 # Commands covered elsewhere or deliberately not sent by the suite.
 NOT_TESTED_HERE: dict[str, str] = {}
 
 
 def dll_commands() -> set[str]:
-    source = CVGAME.read_text(encoding="latin-1")
-    body = source[source.index("void CvGame::HandlePipeCommand"):]
-    return set(re.findall(r'msgType == "([a-z_]+)"', body))
+    found: set[str] = set()
+    for name, function in DISPATCH.items():
+        source = (SOURCE / name).read_text(encoding="latin-1")
+        here = set(re.findall(r'msgType == "([a-z_]+)"', source[source.index(function):]))
+        assert len(here) > 10, f"parsed only {len(here)} commands from {name}; did the dispatch change?"
+        found |= here
+    return found
 
 
 def commands_in_tests() -> set[str]:
@@ -25,7 +31,6 @@ def commands_in_tests() -> set[str]:
 
 def test_every_dll_command_has_a_test():
     commands = dll_commands()
-    assert len(commands) > 30, f"parsed only {len(commands)} commands from {CVGAME}; did the dispatch change?"
     missing = commands - commands_in_tests() - NOT_TESTED_HERE.keys()
     assert not missing, (
         f"DLL commands with no test in python/dlltest: {sorted(missing)}. "

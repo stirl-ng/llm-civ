@@ -13,6 +13,25 @@ Audited 2026-09-30 against `CvGame.cpp::HandlePipeCommand`, `mcp_server._TOOLS` 
 
 `yes` = present. `no` = absent. `partial` = see the note.
 
+## Status in v2
+
+Everything below marked `no` in the DLL column now has a command and a tool in the v2 Game Server, except the rows listed here as open. Commands: [`protocol-v2.md`](protocol-v2.md#views-and-orders). **The DLL side has not run in a real game yet.** The tables below stay as the v1 audit.
+
+| Gap | v2 tool |
+|---|---|
+| Foreign units and cities (STI-11) | `get_briefing`, `get_map` |
+| Tile yields, owner names, natural wonder names (STI-11) | `get_map` |
+| City site quality (STI-14) | `get_settle_sites` |
+| Great people, trade routes, upgrades, religious units, airlift and other unit buttons (STI-15) | `get_unit_actions`, `do_unit_action` |
+| City screen, buying with gold or faith, tiles, citizen focus, city attack (STI-16) | `get_city`, `buy_in_city`, `buy_tile`, `set_city_focus`, `city_attack` |
+| Civilizations, city-states, quests (STI-17) | `get_diplomacy`, `city_state_action` |
+| Resources, victory progress, technology tree (STI-17) | `get_resources`, `get_victory_progress`, `get_tech_tree` |
+
+Still open:
+- Starting a deal with another civilization, and peace with one. The agent can only answer an offer.
+- Denouncing, declaring friendship, and spies.
+- Which single tile or specialist slot a citizen takes. The agent sets a focus, and the citizens choose.
+
 ---
 
 ## The DLL has it, v1 does not expose it

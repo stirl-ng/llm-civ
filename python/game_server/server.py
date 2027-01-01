@@ -5,6 +5,7 @@ Each tool is defined once, here. Clients read the schemas from tools/list.
 
 from __future__ import annotations
 
+import functools
 import json
 import secrets
 import time
@@ -14,7 +15,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import views
+from . import screens, views
 from .bridge import Bridge, BridgeError, Message
 from .game_log import LOG_DIR, GameLog
 from .state import GameState, PlayerState
@@ -35,6 +36,7 @@ UnitOrder = Literal[
     "skip", "sleep", "fortify", "alert", "heal", "pillage", "auto_explore", "found_city", "delete"
 ]
 OrderType = Literal["unit", "building", "project", "process"]
+Focus = Literal["default", "food", "production", "gold", "science", "culture", "great_people", "faith"]
 ORDER_TYPES = {"unit": 0, "building": 1, "project": 2, "process": 3}
 
 
@@ -137,8 +139,10 @@ class GameServer:
         units = await self.ask("get_units", player_id=pid)
         techs = await self.ask("get_available_techs", player_id=pid)
         blockers = await self.ask("get_turn_blockers", player_id=pid)
+        others = await self.ask("get_foreign_presence")
+        foreign = screens.foreign(others, screens.positions(units, cities))
         # Take the events last: if a read fails, they stay for the next call.
-        text = views.briefing(turn, self.take_events(), status, cities, units, techs, blockers)
+        text = views.briefing(turn, self.take_events(), status, cities, units, techs, blockers, foreign)
         return f'{text}\n\nTo end this turn: turn={turn}, code="{self.turn_code(turn)}"'
 
     async def wait_for_turn(self, ctx: Context, after: Optional[int] = None) -> str:
@@ -203,7 +207,19 @@ def build_mcp(game: GameServer) -> MCPServer:
     mcp = MCPServer("civ5", instructions=INSTRUCTIONS)
 
     def tool(fn):
-        return mcp.tool(structured_output=False)(fn)
+        @functools.wraps(fn)
+        async def timed(*args, **kwargs):
+            start, ok = time.monotonic(), False
+            try:
+                result = await fn(*args, **kwargs)
+                ok = True
+                return result
+            finally:
+                # For game_server.timing. It is written at the end of the call.
+                game.log.write("tool", {
+                    "type": "tool_call", "tool": fn.__name__, "ok": ok, "seconds": round(time.monotonic() - start, 3),
+                })
+        return mcp.tool(structured_output=False)(timed)
 
     # --- Turn ---------------------------------------------------------------
 
@@ -277,7 +293,54 @@ def build_mcp(game: GameServer) -> MCPServer:
             raise ToolError("Give either policy_id or branch_id.")
         return await game.act("adopt_policy", policy_id=policy_id, branch_id=branch_id)
 
+    @tool
+    async def get_tech_tree(era: Optional[str] = None, include_known: bool = False) -> str:
+        """Technologies with their cost, what they need, and what they unlock for you. era: only this era, such as "Medieval"."""
+        return screens.tech_tree(await game.ask("get_tech_tree"), era, include_known)
+
+    @tool
+    async def get_resources() -> str:
+        """Your luxury and strategic resources: how many you have, use, import and export."""
+        return screens.resources(await game.ask("get_resources"))
+
+    @tool
+    async def get_victory_progress() -> str:
+        """Where you stand for each kind of victory that is possible in this game, and the turn limit."""
+        return screens.victory(await game.ask("get_victory_progress"), game.player.active_turn)
+
     # --- Cities -------------------------------------------------------------
+
+    @tool
+    async def get_city(city_id: int) -> str:
+        """The city screen: buildings, specialists, worked tiles, border growth, and what it can buy or attack now."""
+        return screens.city_detail(await game.ask("get_city", city_id=city_id))
+
+    @tool
+    async def buy_in_city(
+        city_id: int, currency: Literal["gold", "faith"],
+        unit_type: Optional[int] = None, building_type: Optional[int] = None,
+    ) -> str:
+        """Buy a unit or a building at once. get_city lists the offers. Give one of unit_type and building_type."""
+        if (unit_type is None) == (building_type is None):
+            raise ToolError("Give either unit_type or building_type.")
+        return await game.act(
+            "city_purchase", **{"city_id": city_id, "yield": currency, "unit_type": unit_type, "building_type": building_type}
+        )
+
+    @tool
+    async def buy_tile(city_id: int, x: int, y: int) -> str:
+        """Buy a tile for a city with gold. get_city lists the tiles for sale."""
+        return await game.act("city_buy_tile", city_id=city_id, x=x, y=y)
+
+    @tool
+    async def set_city_focus(city_id: int, focus: Focus) -> str:
+        """Tell the citizens of a city what to work for. They then pick their tiles themselves."""
+        return await game.act("city_focus", city_id=city_id, action=focus)
+
+    @tool
+    async def city_attack(city_id: int, x: int, y: int) -> str:
+        """Fire from a city at a unit. get_city lists the tiles it can attack."""
+        return await game.act("city_ranged_attack", city_id=city_id, x=x, y=y)
 
     @tool
     async def get_cities() -> str:
@@ -337,6 +400,25 @@ def build_mcp(game: GameServer) -> MCPServer:
         return await game.act("unit_ranged_attack", unit_id=unit_id, target=[x, y])
 
     @tool
+    async def get_unit_actions(unit_id: int) -> str:
+        """Every special thing a unit can do now, with its targets: upgrade, trade routes, great people's actions,
+        spreading or founding a religion, airlift, automation. Plain moves and improvements have their own tools."""
+        return screens.unit_actions(await game.ask("get_unit_actions", unit_id=unit_id))
+
+    @tool
+    async def do_unit_action(
+        unit_id: int, action: str, x: Optional[int] = None, y: Optional[int] = None, connection: Optional[int] = None
+    ) -> str:
+        """Do one of the actions from get_unit_actions. Give x and y, and connection for a trade route, if it has targets.
+        Many of these use the unit up."""
+        return await game.act("unit_action", unit_id=unit_id, action=action, x=x, y=y, connection=connection)
+
+    @tool
+    async def get_settle_sites(limit: int = 15) -> str:
+        """Explored tiles where you can found a city, with the value that the game's own estimate gives them."""
+        return screens.settle_sites(await game.ask("get_settle_sites", limit=max(1, limit)))
+
+    @tool
     async def get_reachable_tiles(unit_id: int) -> str:
         """Tiles a unit can reach or attack this turn."""
         return views.reachable(await game.ask("get_reachable_tiles", unit_id=unit_id))
@@ -365,13 +447,24 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_map(x: int, y: int, radius: int = 4) -> str:
-        """The revealed tiles around a position: terrain, resources, improvements, owner, your units and cities."""
+        """The revealed tiles around a position: terrain, resources, yields, improvements, owner, and all units and cities in view."""
         tiles = await game.ask("get_visible_tiles")
         units = await game.ask("get_units", player_id=game.player_id)
         cities = await game.ask("get_cities", player_id=game.player_id)
-        return views.map_region(tiles, units, cities, x, y, max(0, min(radius, 12)))
+        others = screens.foreign_by_tile(await game.ask("get_foreign_presence"))
+        return views.map_region(tiles, units, cities, others, x, y, max(0, min(radius, 12)))
 
     # --- Diplomacy, religion, events ------------------------------------------
+
+    @tool
+    async def get_diplomacy() -> str:
+        """Civilizations and city-states you have met: score, relations, influence, quests, and what you can do with each city-state."""
+        return screens.diplomacy(await game.ask("get_diplomacy"))
+
+    @tool
+    async def city_state_action(player_id: int, action: str) -> str:
+        """Deal with a city-state: one of the actions that get_diplomacy lists for it, such as gift_small or make_peace."""
+        return await game.act("city_state_action", player_id=player_id, action=action)
 
     @tool
     async def declare_war(player_id: int) -> str:

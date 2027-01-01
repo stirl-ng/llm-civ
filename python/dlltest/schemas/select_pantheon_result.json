@@ -7,6 +7,21 @@
     "belief_name": {
       "type": "string"
     },
+    "error": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
     "player_id": {
       "type": "integer"
     },
@@ -21,9 +36,6 @@
     }
   },
   "required": [
-    "belief_id",
-    "belief_name",
-    "player_id",
     "request_id",
     "success",
     "type"

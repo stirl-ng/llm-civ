@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "techs": {
+      "items": {
+        "properties": {
+          "can_research": {
+            "type": "boolean"
+          },
+          "cost": {
+            "type": "integer"
+          },
+          "era": {
+            "type": "string"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tech_id": {
+            "type": "integer"
+          },
+          "unlocks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_research",
+          "cost",
+          "era",
+          "known",
+          "name",
+          "requires",
+          "tech_id",
+          "unlocks"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "techs",
+    "type"
+  ],
+  "title": "get_tech_tree_result",
+  "type": "object"
+}
