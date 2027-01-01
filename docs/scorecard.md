@@ -45,7 +45,16 @@ The numbers come from the Demographics screen, which the driver logs for every c
 | Cost | At API prices, as the harness reports it. `>` means that at least one session did not report. Codex reports no cost |
 | Agent starts, game restarts | How often the driver had to start the harness or Civ V |
 
+## Quick checks for test runs
+
+`python -m scorecard.checkup RUN...` says whether a test run is healthy and where the play drops off. It is not the rating. It needs only the game log, no game and no LLM.
+
+- **Benchmarks.** What a run should have by turns 25, 40, 50, 75 and 100 on quick speed: cities, citizens, workers, production, science, and finished units and buildings. Slower speeds stretch the turns. The numbers are floors, in `python/scorecard/benchmarks.py`. Science and citizens start from what good players report, at about half or less. The others are judgement.
+- **Activity in steps of 10 turns.** Orders that do something (without skip, sleep, fortify, alert and heal), finished items, production switched before it was finished, new cities, tiles reached for the first time, and the share of units that stand still. A drop-off is two steps in a row below half of the earlier level.
+- **Stopping early.** `falls_short(log, speed)` in `checkup.py` returns a reason when a run misses 4 of the 6 benchmarks at the last check it reached, from turn 40 on. Nothing calls it yet.
+
 ## Limits
+
 
 - Logs from before `science_per_turn` was added have it only for the player. They are rated on the other stats, so a jump in science hardly shows there.
 - DLLs from before the plain counts (`citizens`, `techs`) give only the screen's figures: population is then estimated, and techs are the rounded literacy percentage. Ratings from before and after that change differ a little.
