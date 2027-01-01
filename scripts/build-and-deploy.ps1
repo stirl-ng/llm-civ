@@ -83,6 +83,13 @@ if (-not $DeployOnly) {
     $msbuild = Find-MSBuild
     Write-Host "  Using MSBuild: $msbuild" -ForegroundColor Gray
 
+    # A stale lock handle in this library can hang the linker forever (see fixlib.py)
+    $WorldBuilderLib = Join-Path $CppDll "CvWorldBuilderMap\lib\CvWorldBuilderMapWin32.lib"
+    python (Join-Path $PSScriptRoot "fixlib.py") $WorldBuilderLib
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not fix $WorldBuilderLib"
+    }
+
     & $msbuild $Solution /t:Build /p:Configuration=$Configuration /p:Platform=Win32 /v:minimal /nologo
 
     if ($LASTEXITCODE -ne 0) {
