@@ -97,7 +97,7 @@ def _codex_command(workspace: Path, player: Player, resume: bool, prompt: str) -
         f"mcp_servers.{SERVER}.omit_tools_from=['deferred']",
         "approval_policy='never'", "sandbox_mode='workspace-write'", "web_search='disabled'",
         # The shell stays: without it Codex can write its notes but not read them.
-        "agents.enabled=false", "features.view_image=false", "skills.include_instructions=false",
+        "agents.enabled=false", "features.goals=false", "features.view_image=false", "skills.include_instructions=false",
     ]
     if player.effort:
         settings.append(f"model_reasoning_effort='{player.effort}'")
@@ -157,7 +157,12 @@ HARNESSES = {
 
 def check(player: Player) -> None:
     """Find what would spoil the run, before the game starts."""
-    if player.harness != "codex" or player.prompt != "game":
+    if player.harness != "codex":
+        return
+    known = subprocess.run(resolve(["codex", "exec", "--help"]), capture_output=True, text=True, timeout=30)
+    if "--ignore-user-config" not in known.stdout:
+        raise ValueError(f"{version('codex') or 'This Codex'} is too old to play. Update it: npm install -g @openai/codex")
+    if player.prompt != "game":
         return
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     for name in ("AGENTS.override.md", "AGENTS.md"):

@@ -10,6 +10,7 @@ import dataclasses
 import json
 import os
 import shutil
+import sys
 
 import pytest
 
@@ -28,7 +29,7 @@ FILE_TOOLS = {
     "codex": {
         "exec_command", "write_stdin", "apply_patch", "update_plan", "tool_search",
         "list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource",
-        "exec", "wait", "sleep", "clock__curr_time", "request_user_input_async", "send_message_to_user_async",
+        "exec", "wait", "sleep", "clock__curr_time", "request_user_input", "request_user_input_async", "send_message_to_user_async",
     },
 }
 PERSONAL = "PERSONAL-MARKER"  # stands in the person's own instruction files
@@ -106,10 +107,18 @@ def test_codex_does_not_play_with_personal_instructions(monkeypatch, tmp_path, p
         play(monkeypatch, tmp_path, ports, who, StandInModel())
 
 
+@pytest.mark.parametrize("who", ["gpt"], indirect=True)
+def test_old_codex_is_named_before_the_game_starts(monkeypatch, who):
+    monkeypatch.setattr(harness, "resolve", lambda command: [sys.executable, "-c", "print('codex-cli 0.56.0')"])
+    with pytest.raises(ValueError, match="0.56.0 is too old"):
+        harness.check(who)
+
+
 @pytest.mark.parametrize("tokens, summarizes", [(0.98, False), (1.02, True)])
 @pytest.mark.parametrize("who", PLAYERS, indirect=True)
 def test_context_limit(monkeypatch, tmp_path, ports, who, tokens, summarizes):  # noqa: F811
     monkeypatch.setattr(harness, "PI_KEEPS", 100)  # the game of this test is too short to summarize otherwise
     model = StandInModel(tokens=int(who.context * tokens))
-    play(monkeypatch, tmp_path, ports, who, model, last_turn=14)
+    result = play(monkeypatch, tmp_path, ports, who, model, last_turn=14)
+    assert result["outcome"] == "finished" and len(model.played()) > 2, "the model was asked to play past the limit"
     assert any(map(asked_for_summary, model.requests)) == summarizes
