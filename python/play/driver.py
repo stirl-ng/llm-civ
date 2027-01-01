@@ -44,6 +44,7 @@ class Options:
     mcp_port: int = 8771
     load_seconds: float = 420.0  # from the launch to hello
     silent_seconds: float = 300.0  # no message at all, not even a heartbeat: the game hangs
+    stuck_seconds: float = 900.0  # alive, but the next turn does not start: a screen waits for a click
     max_restarts: int = 3  # in a row, with no new turn in between
     max_idle_sessions: int = 5  # in a row, with no new turn in between
     retry_seconds: float = 30.0  # doubles with each idle session, for rate limits and outages
@@ -143,7 +144,7 @@ class Run:
     async def _watch_game(self) -> str:
         """Return what is wrong with the game, once something is."""
         state, bridge = self.game.state, self.game.bridge
-        launched = time.monotonic()
+        launched = last_turn = time.monotonic()
         connected = False
         while True:
             await state.wait_change(WATCH_SECONDS)
@@ -155,6 +156,11 @@ class Run:
                     return "Civ V crashed"
                 if now - (bridge.last_heard or now) > self.options.silent_seconds:
                     return "Civ V stopped answering"
+                # Only the time between turns counts. The agent may think as long as it likes.
+                if state.default_player is None or state.player(state.default_player).active_turn is not None:
+                    last_turn = now
+                elif now - last_turn > self.options.stuck_seconds:
+                    return "The next turn did not start"
                 continue
             failed = [line for line in self.civ.startup_log() if line.startswith("FAILED")]
             if failed:

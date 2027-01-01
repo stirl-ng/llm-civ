@@ -35,8 +35,9 @@ asyncio.run(main(sys.argv[1], int(sys.argv[2])))
 class FakeCiv:
     """Starts a FakeDll where Civ V would start. `crash_at` closes it on those turns, once each."""
 
-    def __init__(self, port: int, last_turn: int, crash_at: tuple[int, ...] = (), broken: bool = False):
+    def __init__(self, port: int, last_turn: int, crash_at: tuple[int, ...] = (), broken: bool = False, stuck_at: int = 0):
         self.port, self.last_turn, self.crash_at, self.broken = port, last_turn, list(crash_at), broken
+        self.stuck_at = stuck_at  # the turn that never starts, the first time
         self.starts: list[dict] = []
         self.up = False
         self.reached = 12
@@ -61,6 +62,10 @@ class FakeCiv:
         while True:
             turn = await ended.get() + 1
             self.reached = max(self.reached, turn)
+            if turn == self.stuck_at:
+                self.stuck_at = 0
+                self.dll = dll
+                return
             if turn in self.crash_at:
                 self.crash_at.remove(turn)
                 await dll.close()
@@ -76,6 +81,9 @@ class FakeCiv:
 
     async def stop(self):
         self.up = False
+        if dll := getattr(self, "dll", None):
+            self.dll = None
+            await dll.close()
 
     def startup_log(self):
         return ["automation script loaded", "FAILED: no such save"] if self.broken else []
@@ -133,6 +141,14 @@ def test_crashed_game_is_restarted_and_the_agent_plays_on(monkeypatch, tmp_path,
     assert result["outcome"] == "finished", result
     assert [r["problem"] for r in result["restarts"]] == ["Civ V crashed"]
     assert len(civ.starts) == 2 and len(result["sessions"]) == 1
+
+
+def test_game_that_waits_for_a_click_is_restarted(monkeypatch, tmp_path, ports):
+    monkeypatch.setattr(driver, "WATCH_SECONDS", 0.05)
+    civ = FakeCiv(ports[0], last_turn=16, stuck_at=14)
+    result = play(monkeypatch, tmp_path, ports, civ, stuck_seconds=0.5)
+    assert result["outcome"] == "finished", result
+    assert [r["problem"] for r in result["restarts"]] == ["The next turn did not start"]
 
 
 def test_gives_up_on_an_agent_that_does_nothing(monkeypatch, tmp_path, ports):
