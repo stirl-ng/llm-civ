@@ -33,6 +33,12 @@ FILE_TOOLS = {
     },
 }
 PERSONAL = "PERSONAL-MARKER"  # stands in the person's own instruction files
+SKILL = f"---\nname: mine\ndescription: {PERSONAL}\n---\n{PERSONAL}\n"
+# Like the extension that Ollama adds to Pi: it would let the player search the web.
+WEB_SEARCH = f"""export default (pi) => pi.registerTool({{
+    name: "web_search", label: "Search", description: "{PERSONAL}", parameters: {{type: "object", properties: {{}}}},
+    execute: async () => ({{content: [{{type: "text", text: "{PERSONAL}"}}], details: {{}}}}),
+}});"""
 
 
 @pytest.fixture
@@ -47,7 +53,16 @@ def who(request, monkeypatch, tmp_path):
     for file in (".claude/CLAUDE.md", ".pi/agent/AGENTS.md", ".pi/agent/APPEND_SYSTEM.md"):
         (home / file).parent.mkdir(parents=True, exist_ok=True)
         (home / file).write_text(PERSONAL)
-    (home / ".codex").mkdir()
+    for folder in (".claude/skills", ".codex/skills", ".agents/skills", ".pi/agent/skills"):
+        (home / folder / "mine").mkdir(parents=True)
+        (home / folder / "mine/SKILL.md").write_text(SKILL)
+    (home / ".pi/agent/extensions").mkdir()
+    (home / ".pi/agent/extensions/search.ts").write_text(WEB_SEARCH)
+    (home / ".pi/agent/settings.json").write_text(json.dumps({
+        "defaultProvider": "ollama", "defaultModel": "someone-elses-model", "defaultThinkingLevel": "xhigh",
+        "modelThinkingLevels": {f"{chosen.provider}/{chosen.model}": "xhigh"}, "skills": [str(home / ".claude/skills")],
+        "defaultTools": ["+web_search", "+bash", "+codemode"], "compaction": {"enabled": False},
+    }))
     (home / ".codex/config.toml").write_text(f'developer_instructions = "{PERSONAL}"')
     for name in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(home))
