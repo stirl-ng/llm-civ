@@ -142,7 +142,19 @@ def test_agent_that_stops_is_started_again(monkeypatch, tmp_path, ports):
 
 def test_crashed_game_is_restarted_and_the_agent_plays_on(monkeypatch, tmp_path, ports):
     civ = FakeCiv(ports[0], last_turn=16, crash_at=(14,))
+    prepared, prepare = [], harness.prepare
+
+    def prepare_and_take_notes(player, workspace, *args):
+        made = prepare(player, workspace, *args)
+        prepared.append((workspace / harness.PROMPT_FILE).read_text())
+        (workspace / "notes.md").write_text("mine")
+        return made
+
+    monkeypatch.setattr(harness, "prepare", prepare_and_take_notes)
     result = play(monkeypatch, tmp_path, ports, civ)
+    # The restart leaves the agent's folder alone: the instructions are written once, and the notes stay.
+    assert [(tmp_path / "workspace" / harness.PROMPT_FILE).read_text()] == prepared
+    assert (tmp_path / "workspace/notes.md").read_text() == "mine"
     assert result["outcome"] == "finished", result
     assert [r["problem"] for r in result["restarts"]] == ["Civ V crashed"]
     assert len(civ.starts) == 2 and len(result["sessions"]) == 1
