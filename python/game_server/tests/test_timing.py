@@ -66,12 +66,12 @@ def test_time_with_the_game_closed_is_left_out():
 
 def test_a_real_exchange_adds_up(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             await dll.connect()
             await settle()
             await call(client, "get_units")
-            await call(client, "end_turn", turn=12)
-            await call(client, "end_turn", turn=13)
+            await call(client, "end_turn", turn=12, code=game.turn_code(12))
+            await call(client, "end_turn", turn=13, code=game.turn_code(13))
     run(scenario())
     report = timing.measure(timing.read(tmp_path / f"game_{GAME_ID}.jsonl"))
     assert [t.number for t in report.turns] == [12, 13, 14]

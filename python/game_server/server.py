@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import functools
 import json
+import secrets
 import time
 from typing import Any, Literal, Optional
 
@@ -27,6 +28,7 @@ INSTRUCTIONS = """\
 You are playing one civilization in a live game of Civilization V.
 get_briefing shows the current turn. Look around with the get_* tools, act, then call end_turn.
 end_turn waits while the other civilizations move, then returns the briefing for your next turn.
+It needs the code at the end of the briefing, so a turn cannot end before you have seen it.
 Every ID you need (units, cities, technologies, buildings) is printed next to its name in the views.\
 """
 
@@ -47,6 +49,8 @@ class GameServer:
         self.bridge = Bridge(self.state.on_message, self.state.on_disconnect, self.log.write)
         self._player_id = player_id
         self.turn_wait = turn_wait
+        self.stop_at_turn: Optional[int] = None  # the run ends here, before the game does
+        self._turn_code = (-1, "")
 
     @property
     def player_id(self) -> int:
@@ -58,6 +62,26 @@ class GameServer:
     @property
     def player(self) -> PlayerState:
         return self.state.player(self.player_id)
+
+    def over(self) -> Optional[str]:
+        """What to tell the agent when there is nothing left to play, else None."""
+        if self.state.game_over:
+            return self.result()
+        if self.stop_at_turn is not None and self.state.default_player is not None:
+            turn = self.player.active_turn
+            if turn is not None and turn >= self.stop_at_turn:
+                return f"This run stops at turn {turn}, so your part is done. There is nothing more to play."
+        return None
+
+    def turn_code(self, turn: int) -> str:
+        """Shown only in the briefing of this turn, and needed to end it.
+
+        Agents send several end_turn calls in one message. Without the code, each
+        of them ends a turn that the agent has not seen.
+        """
+        if self._turn_code[0] != turn:
+            self._turn_code = (turn, secrets.token_hex(2))
+        return self._turn_code[1]
 
     # --- Commands ----------------------------------------------------------
 
@@ -84,8 +108,8 @@ class GameServer:
         return self.with_events(f"Done. {json.dumps(result)}" if result else "Done.")
 
     def require_turn(self) -> None:
-        if self.state.game_over:
-            raise ToolError(self.result())
+        if over := self.over():
+            raise ToolError(over)
         if self.player.active_turn is None:
             raise ToolError("It is not your turn. Call wait_for_turn.")
 
@@ -104,8 +128,8 @@ class GameServer:
         return views.game_over(self.state.game_over, self.player_id)
 
     async def briefing(self) -> str:
-        if self.state.game_over:
-            return self.result()
+        if over := self.over():
+            return over
         turn = self.player.active_turn
         if turn is None:
             raise ToolError("It is not your turn. Call wait_for_turn.")
@@ -118,14 +142,15 @@ class GameServer:
         others = await self.ask("get_foreign_presence")
         foreign = screens.foreign(others, screens.positions(units, cities))
         # Take the events last: if a read fails, they stay for the next call.
-        return views.briefing(turn, self.take_events(), status, cities, units, techs, blockers, foreign)
+        text = views.briefing(turn, self.take_events(), status, cities, units, techs, blockers, foreign)
+        return f'{text}\n\nTo end this turn: turn={turn}, code="{self.turn_code(turn)}"'
 
     async def wait_for_turn(self, ctx: Context, after: Optional[int] = None) -> str:
         """Wait until this player has a turn later than `after`, then brief them."""
         start = time.monotonic()
         while True:
-            if self.state.game_over:
-                return self.result()
+            if over := self.over():
+                return over
             if self._player_id is not None or self.state.default_player is not None:
                 player = self.player
                 if player.cancelled:
@@ -144,9 +169,9 @@ class GameServer:
             await self.state.wait_change(min(PROGRESS_SECONDS, self.turn_wait - waited))
             await ctx.report_progress(time.monotonic() - start, message="Waiting for your next turn")
 
-    async def end_turn(self, ctx: Context, turn: int, force: bool) -> str:
-        if self.state.game_over:
-            return self.result()
+    async def end_turn(self, ctx: Context, turn: int, code: str, force: bool) -> str:
+        if over := self.over():
+            return over
         player = self.player
         if player.active_turn is None:
             if player.ended_turn == turn:  # a repeat, after the client gave up waiting
@@ -154,6 +179,11 @@ class GameServer:
             raise ToolError("It is not your turn. Call wait_for_turn.")
         if player.active_turn != turn:
             return f"It is now turn {player.active_turn}, not {turn}. Nothing was ended.\n\n{await self.briefing()}"
+        if code != self.turn_code(turn):
+            raise ToolError(
+                f"Turn {turn} was not ended: this is not its code. The code is at the end of the turn's briefing. "
+                "If you have not seen that briefing, call get_briefing."
+            )
         try:
             reply = await self.bridge.request({"type": "force_end_turn" if force else "end_turn", "turn": turn})
         except BridgeError as e:
@@ -199,17 +229,17 @@ def build_mcp(game: GameServer) -> MCPServer:
         return await game.briefing()
 
     @tool
-    async def end_turn(turn: int, ctx: Context) -> str:
+    async def end_turn(turn: int, code: str, ctx: Context) -> str:
         """End your turn. Waits while the other civilizations move, then returns your next turn's briefing.
 
-        `turn` is the number of the turn you are ending. If something must be settled first, the error lists it.
+        `turn` is the number of the turn you are ending, and `code` is at the end of its briefing. If something must be settled first, the error lists it.
         """
-        return await game.end_turn(ctx, turn, force=False)
+        return await game.end_turn(ctx, turn, code, force=False)
 
     @tool
-    async def force_end_turn(turn: int, ctx: Context) -> str:
+    async def force_end_turn(turn: int, code: str, ctx: Context) -> str:
         """End your turn even though some units have no orders. Other blockers still have to be settled."""
-        return await game.end_turn(ctx, turn, force=True)
+        return await game.end_turn(ctx, turn, code, force=True)
 
     @tool
     async def wait_for_turn(ctx: Context) -> str:

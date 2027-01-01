@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from contextlib import asynccontextmanager
 
 import pytest
@@ -65,22 +66,39 @@ def test_briefing_shows_what_a_player_sees(tmp_path):
 
 def test_end_turn_returns_the_next_briefing(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             await dll.connect()
             await settle()
             for turn in range(12, 15):
-                ok, text = await call(client, "end_turn", turn=turn)
+                ok, text = await call(client, "end_turn", turn=turn, code=game.turn_code(turn))
                 assert ok and f"# Turn {turn + 1}" in text, text
+    run(scenario())
+
+
+def test_a_turn_cannot_end_before_the_agent_saw_it(tmp_path):
+    async def scenario():
+        async with playing(tmp_path) as (_, dll, client):
+            await dll.connect()
+            await settle()
+            _, text = await call(client, "get_briefing")
+            code = re.search(r'code="(\w+)"', text).group(1)
+            # One message from the agent with several calls: the first is right, the rest are guesses.
+            ok, _ = await call(client, "end_turn", turn=12, code=code)
+            assert ok
+            for tool in ("end_turn", "force_end_turn"):
+                ok, text = await call(client, tool, turn=13, code=code)
+                assert not ok and "Turn 13 was not ended" in text, text
+            assert dll.turn == 13
     run(scenario())
 
 
 def test_end_turn_waits_for_slow_ai_turns(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             dll.auto_next_turn = False
             await dll.connect()
             await settle()
-            ending = asyncio.create_task(call(client, "end_turn", turn=12))
+            ending = asyncio.create_task(call(client, "end_turn", turn=12, code=game.turn_code(12)))
             await asyncio.sleep(0.3)
             assert not ending.done()
             await dll.push(**notification(12, "A Worker was killed"))
@@ -92,17 +110,17 @@ def test_end_turn_waits_for_slow_ai_turns(tmp_path):
 
 def test_long_wait_hands_control_back_and_can_resume(tmp_path):
     async def scenario():
-        async with playing(tmp_path, turn_wait=0.2) as (_, dll, client):
+        async with playing(tmp_path, turn_wait=0.2) as (game, dll, client):
             dll.auto_next_turn = False
             await dll.connect()
             await settle()
-            ok, text = await call(client, "end_turn", turn=12)
+            ok, text = await call(client, "end_turn", turn=12, code=game.turn_code(12))
             assert ok and "Call wait_for_turn" in text, text
             ok, text = await call(client, "get_briefing")
             assert not ok and "not your turn" in text
             await dll.start_turn(13)
             # A client that timed out may send the same end_turn again.
-            ok, text = await call(client, "end_turn", turn=12)
+            ok, text = await call(client, "end_turn", turn=12, code=game.turn_code(12))
             assert ok and "# Turn 13" in text, text
             assert [m["type"] for m in dll.received].count("end_turn") == 1, "turn 13 must not be ended unseen"
     run(scenario())
@@ -110,22 +128,22 @@ def test_long_wait_hands_control_back_and_can_resume(tmp_path):
 
 def test_refused_end_turn_lists_the_blockers(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             dll.replies["end_turn"] = {"type": "error", "code": "CANNOT_END_TURN", "message": "Cannot end turn"}
             await dll.connect()
             await settle()
-            ok, text = await call(client, "end_turn", turn=12)
+            ok, text = await call(client, "end_turn", turn=12, code=game.turn_code(12))
             assert not ok and "Scout (unit 1049) at (50,18) needs orders" in text, text
     run(scenario())
 
 
 def test_end_of_turn_taken_back_by_the_game(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             dll.auto_next_turn = False
             await dll.connect()
             await settle()
-            ending = asyncio.create_task(call(client, "end_turn", turn=12))
+            ending = asyncio.create_task(call(client, "end_turn", turn=12, code=game.turn_code(12)))
             await settle()
             await dll.push(type="turn_end_cancelled", game_id=GAME_ID, player_id=0, turn=12, reason="idle unit")
             ok, text = await ending
@@ -188,11 +206,11 @@ def test_cannot_move_someone_elses_unit(tmp_path):
 
 def test_reconnect_during_the_wait(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             dll.auto_next_turn = False
             await dll.connect()
             await settle()
-            ending = asyncio.create_task(call(client, "end_turn", turn=12))
+            ending = asyncio.create_task(call(client, "end_turn", turn=12, code=game.turn_code(12)))
             await settle()
             await dll.close()
             # turn_start is lost while the link is down; hello says where the game is.
@@ -347,10 +365,10 @@ def test_game_over_ends_the_wait_and_closes_the_game(tmp_path):
         return dict(player_id=player_id, team=player_id, civ=civ, is_human=player_id == 0, alive=alive, score=score, cities=3)
 
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             await dll.connect()
             dll.auto_next_turn = False
-            waiting = asyncio.create_task(call(client, "end_turn", turn=12))
+            waiting = asyncio.create_task(call(client, "end_turn", turn=12, code=game.turn_code(12)))
             await settle()
             await dll.push(
                 type="game_over", game_id=GAME_ID, turn=12, winner_team=1, victory_type="VICTORY_SPACE_RACE",
@@ -360,7 +378,7 @@ def test_game_over_ends_the_wait_and_closes_the_game(tmp_path):
             assert ok, text
             assert "Rome won by space race victory." in text
             assert "- France (you): 310, 3 cities" in text and "- Greece, eliminated: 0" in text
-            for tool, args in (("get_briefing", {}), ("wait_for_turn", {}), ("end_turn", {"turn": 13})):
+            for tool, args in (("get_briefing", {}), ("wait_for_turn", {}), ("end_turn", {"turn": 13, "code": ""})):
                 assert "Rome won" in (await call(client, tool, **args))[1]
             ok, text = await call(client, "choose_research", tech_id=3)
             assert not ok and "The game is over" in text
@@ -370,10 +388,10 @@ def test_game_over_ends_the_wait_and_closes_the_game(tmp_path):
 
 def test_reload_of_an_older_save_ends_the_wait(tmp_path):
     async def scenario():
-        async with playing(tmp_path) as (_, dll, client):
+        async with playing(tmp_path) as (game, dll, client):
             await dll.connect()
             dll.auto_next_turn = False
-            waiting = asyncio.create_task(call(client, "end_turn", turn=12))
+            waiting = asyncio.create_task(call(client, "end_turn", turn=12, code=game.turn_code(12)))
             await settle()
             await dll.close()
             await settle()
