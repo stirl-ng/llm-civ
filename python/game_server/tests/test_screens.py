@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from game_server import views
+from game_server import screens, views
 from game_server.tests import screen_replies as replies
 from game_server.tests.test_game_server import call, playing, run, settle
 
@@ -170,3 +170,37 @@ def test_trade_offer_shows_both_sides_and_how_to_answer():
     assert "Polynesia (player 1) says: A deal?" in text
     assert "They give: 30 gold. You give: embassy." in text
     assert "answer_trade_offer(ai_player_id=1" in text
+
+
+def test_leader_question_shows_the_answers_and_what_silence_means():
+    text = views.event({
+        "type": "diplomatic_message", "turn": 50, "player": 1, "player_name": "Polynesia", "message": "Stop digging.",
+        "question_id": 7, "no_answer": "you promise nothing and refuse nothing",
+        "answers": [{"answer": 1, "text": "No."}, {"answer": 2, "text": "We will stop.", "note": "A promise."}],
+    })
+    assert "answer_leader(question_id=7, answer=...)" in text
+    assert "1. No.\n" in text and "2. We will stop. (A promise.)" in text
+    assert "until the end of turn 51. No answer: you promise nothing and refuse nothing." in text
+
+
+def test_expired_request_says_what_that_did():
+    text = views.event({
+        "type": "diplomatic_expired", "turn": 52, "player": 1, "player_name": "Polynesia", "what": "request",
+        "effect": "You did not answer, which counts as a refusal.",
+    })
+    assert text == "[turn 52] The request from Polynesia (player 1) has expired. You did not answer, which counts as a refusal."
+
+
+def test_diplomacy_lists_the_topics_for_each_leader():
+    assert "talk_to_leader topics: friendship, joint_war (about player 3 or 4)" in screens.diplomacy(replies.DIPLOMACY)
+
+
+def test_demographics_do_not_show_what_is_only_for_the_log():
+    reply = {
+        "active_player_id": 0,
+        "players": [{"player_id": i, "name": n, "civ": n, "is_human": i == 0, "team": i, "alive": True, "score": 10, "cities": 1,
+                     "citizens": 3, "techs": 2, "science_per_turn": 9876 + i, "stats": {"population": 5}} for i, n in ((0, "Rome"), (1, "China"))],
+        "rankings": {"population": {"best": 5, "average": 5, "worst": 5}},
+    }
+    text = views.demographics(reply, 0)
+    assert "population: 5" in text and "987" not in text and "science" not in text

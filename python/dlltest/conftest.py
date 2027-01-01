@@ -38,7 +38,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
     parser.addoption(
         "--any-game", action="store_true",
-        help="Accept a game that is not a known test save. Only for test_coordinates.py.",
+        help="Accept a game that is not a known test save. Only for test_coordinates.py and test_leaders.py.",
     )
     parser.addoption(
         "--update-schemas", action="store_true",
@@ -85,7 +85,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 # Run order. Reads go before writes so they see the save as loaded; turn tests
 # go last because they end the turn. test_coverage needs no game, so it runs first.
-_MODULE_ORDER = ["test_coverage", "test_snapshots", "test_commands", "test_writes", "test_coordinates", "test_turns"]
+_MODULE_ORDER = ["test_coverage", "test_snapshots", "test_commands", "test_writes", "test_coordinates", "test_leaders", "test_turns"]
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

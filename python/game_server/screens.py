@@ -206,6 +206,10 @@ def diplomacy(r: Message) -> str:
         ):
             text += f", {tag}"
         lines.append(text + ("" if c["at_war"] or c["can_declare_war"] else ", you cannot declare war now"))
+        if topics := c.get("topics"):
+            lines.append("  talk_to_leader topics: " + ", ".join(
+                t + (f" (about player {' or '.join(map(str, c[f'{t}_about']))})" if f"{t}_about" in c else "") for t in topics
+            ))
     if not r["civilizations"]:
         lines.append("You have met no other civilization.")
     if r["unmet_civilizations"]:
