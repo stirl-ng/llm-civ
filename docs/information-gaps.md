@@ -26,10 +26,13 @@ Everything below marked `no` in the DLL column now has a command and a tool in t
 | City screen, buying with gold or faith, tiles, citizen focus, city attack (STI-16) | `get_city`, `buy_in_city`, `buy_tile`, `set_city_focus`, `city_attack` |
 | Civilizations, city-states, quests (STI-17) | `get_diplomacy`, `city_state_action` |
 | Resources, victory progress, technology tree (STI-17) | `get_resources`, `get_victory_progress`, `get_tech_tree` |
+| Leaders' questions and offers, peace, friendship, denouncing and other talks | `answer_leader`, `answer_trade_offer`, `talk_to_leader` |
 
 Still open:
-- Starting a deal with another civilization, and peace with one. The agent can only answer an offer.
-- Denouncing, declaring friendship, and spies.
+- A deal that the agent puts together itself, and demands or requests to a leader.
+- Vassalage.
+- A leader's open question or offer after a reload. It is lost, because it is not in the save.
+- Spies.
 - Which single tile or specialist slot a citizen takes. The agent sets a focus, and the citizens choose.
 
 ---
