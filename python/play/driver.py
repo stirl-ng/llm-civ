@@ -48,6 +48,7 @@ class Options:
     max_idle_sessions: int = 5  # in a row, with no new turn in between
     retry_seconds: float = 30.0  # doubles with each idle session, for rate limits and outages
     turn_wait: float = 600.0
+    goodbye_seconds: float = 180.0  # for the agent to stop by itself at the end, so that it reports its usage
 
 
 class Run:
@@ -56,6 +57,7 @@ class Run:
         self.folder = folder
         self.civ = civ
         self.game = GameServer(turn_wait=options.turn_wait, log_dir=folder)
+        self.game.stop_at_turn = options.stop_at_turn
         self.started = time.time()
         self.sessions: list[dict[str, Any]] = []
         self.restarts: list[dict[str, Any]] = []
@@ -70,17 +72,15 @@ class Run:
                 host="127.0.0.1", port=options.mcp_port, session_idle_timeout=None
             )
         )
-        tasks = [
-            server,
-            asyncio.create_task(self._watch_turns()),
-            asyncio.create_task(self._keep_game()),
-            asyncio.create_task(self._keep_agent()),
-        ]
+        turns, agent = asyncio.create_task(self._watch_turns()), asyncio.create_task(self._keep_agent())
+        tasks = [server, turns, asyncio.create_task(self._keep_game()), agent]
         outcome, reason = "stopped", "interrupted"
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()  # raises what went wrong
+            # Every tool now says that the play is over. Let the last session and the last reads end.
+            await asyncio.wait([turns, agent], timeout=options.goodbye_seconds)
             if state.game_over:
                 outcome, reason = "finished", "the game is over"
             elif server in done:
@@ -175,12 +175,14 @@ class Run:
         harness = harnesses.prepare(options.harness, workspace, url, options.turn_wait + 300)
         idle, resume = 0, False
         while True:
+            if self.game.over():
+                return
             while not (state.connected and state.default_player is not None):
                 await state.wait_change(60)
             before = self.turn
             prompt = harnesses.RESUME.format(turn=self.turn) if resume else harnesses.START
             code = await self._session(harness, workspace, prompt, resume)
-            if state.game_over:
+            if self.game.over():
                 return
             if self.turn > before:
                 idle = 0

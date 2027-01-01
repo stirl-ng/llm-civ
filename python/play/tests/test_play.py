@@ -23,10 +23,11 @@ async def main(url, limit):
     async with Client(url) as client:
         text = (await client.call_tool("get_briefing", {})).content[0].text
         for _ in range(limit):
-            if "game is over" in text:
+            if "game is over" in text or "This run stops" in text:
+                print("goodbye")
                 return
-            turn = int(re.search(r"# Turn (\\d+)", text).group(1))
-            text = (await client.call_tool("end_turn", {"turn": turn})).content[0].text
+            turn, code = re.search(r'turn=(\\d+), code="(\\w+)"', text).groups()
+            text = (await client.call_tool("end_turn", {"turn": int(turn), "code": code})).content[0].text
 asyncio.run(main(sys.argv[1], int(sys.argv[2])))
 """
 
@@ -144,6 +145,8 @@ def test_gives_up_on_an_agent_that_does_nothing(monkeypatch, tmp_path, ports):
 def test_stops_at_the_turn_limit(monkeypatch, tmp_path, ports):
     result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=99), stop_at_turn=14)
     assert (result["outcome"], result["reason"]) == ("stopped", "reached turn 14")
+    assert [s["exit_code"] for s in result["sessions"]] == [0], "the agent stops by itself, so its usage is logged"
+    assert "goodbye" in (tmp_path / "agent_001.jsonl").read_text()
 
 
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
