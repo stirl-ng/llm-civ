@@ -109,7 +109,38 @@ def test_walk_that_ended_early_is_reported(tmp_path):
 def test_move_that_leads_nowhere_is_named(tmp_path):
     async def play(_, dll, client):
         ok, text = await call(client, "move_unit", unit_id=1049, x=40, y=18)
-        assert ok and text.startswith("It is not on its way to (40,18). Scout"), text
+        assert ok and text.startswith("It is not on its way to (40,18), which is unexplored. Scout"), text
+    scene(tmp_path, play)
+
+
+def test_move_that_leads_nowhere_says_what_the_tile_is(tmp_path):
+    async def play(_, dll, client):
+        ok, text = await call(client, "move_unit", unit_id=1049, x=51, y=16)
+        assert ok and text.startswith("It is not on its way to (51,16), which is Coast, Fish"), text
+    scene(tmp_path, play)
+
+
+def test_briefing_lists_what_is_open_but_does_not_hold_up_the_turn(tmp_path):
+    async def play(_, dll, client):
+        _, text = await call(client, "get_briefing")
+        assert "Citizens focus on: default" in text and "Paris can buy 2 tiles now, from 30 gold" in text, text
+        status = recorded("get_player_status")
+        status["gold"]["current_times100"] = 4200
+        status["trade_routes"] = {"international_used": 1, "international_available": 2}
+        dll.replies["get_player_status"] = status
+        city = recorded("get_city_1025")
+        city["purchases"] = [{"yield": "gold", "cost": 40, "can_buy_now": True}, {"yield": "gold", "cost": 90, "can_buy_now": False},
+                             {"yield": "faith", "cost": 30, "can_buy_now": True}, {"yield": "faith", "cost": 20, "can_buy_now": True}]
+        city["tiles_for_sale"] = [{"cost": 40}, {"cost": 45}]
+        dll.replies["get_city"] = city
+        _, text = await call(client, "get_briefing")
+        for line in ("Paris can buy 1 unit or building with gold now, from 40 gold (get_city)",
+                     "Paris can buy 2 units and buildings with faith now, from 20 faith (get_city)",
+                     "Paris can buy 1 tile now, from 40 gold (get_city)", "1 trade route not in use"):
+            assert f"- {line}\n" in text, text
+        dll.replies["get_city"] = {"type": "error", "code": "NO", "message": "No"}
+        ok, _ = await call(client, "get_briefing")
+        assert ok
     scene(tmp_path, play)
 
 

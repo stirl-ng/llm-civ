@@ -44,12 +44,13 @@ orders. Looking costs no game time.
 
 ## What the game tells you, and what it does not
 
-The end of a briefing lists what holds up the turn: units without orders, a city with nothing to produce, no research,
-and the like. That list is only what the game insists on. An empty list does not mean that there is nothing to do.
+The last list of a briefing is what holds up the turn: units without orders, a city with nothing to produce, no research,
+and the like. That is only what the game insists on. The list before it has some of what is open and can wait for as long
+as you leave it, such as purchases and free trade routes.
 
-Other things wait without a word, for as long as you leave them: gold and faith that could be spent, a free trade route,
-what the citizens of a city work on, units that sleep or stand fortified, land for another city, leaders and city-states
-to deal with. `get_city`, `get_diplomacy`, `get_resources`, `get_victory_progress` and the other `get_*` tools show them.
+The briefing does not cover everything. Units that sleep or stand fortified stay that way until you give them an order.
+Land for another city, leaders, city-states, resources and the ways to win are on `get_settle_sites`, `get_diplomacy`,
+`get_resources` and `get_victory_progress`, and the whole of a city is on `get_city`.
 
 If something holds up the turn and no tool settles it, `force_end_turn` passes over what the game lets you pass over.
 

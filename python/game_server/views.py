@@ -120,7 +120,7 @@ def empire(s: Message) -> str:
     ])
 
 
-def city(c: Message, before: Optional[str] = None, targets: str = "") -> str:
+def city(c: Message, before: Optional[str] = None, targets: str = "", focus: str = "") -> str:
     """`before` is what it produced when the agent last looked. `targets` is what it can fire at now."""
     food, y = c.get("food") or {}, c.get("yields_per_turn") or {}
     prod = c.get("production")
@@ -145,6 +145,8 @@ def city(c: Message, before: Optional[str] = None, targets: str = "") -> str:
         line += "\n  Per turn: " + ", ".join(
             f"{_rounded(y[f'{n}_times100'], True)} {n}" for n in names if y.get(f"{n}_times100")
         )
+    if focus:
+        line += f". Citizens focus on: {focus.replace('_', ' ')}"
     if targets:
         line += f"\n  Can fire at: {targets}"
     return line
@@ -328,8 +330,12 @@ def targets(places: Iterable[Message], others: dict[tuple[int, int], str]) -> st
 def briefing(
     turn: int, max_turns: Optional[int], scores: str, new: list[Message], status: Message, city_lines: list[str],
     waiting: list[str], busy: list[str], foreign: str, research_text: str, blocker_reply: Message,
+    unused: list[str],
 ) -> str:
-    """`waiting` and `busy` are the lines of the units that need orders, and of the others."""
+    """`waiting` and `busy` are the lines of the units that need orders, and of the others.
+
+    `unused` is what the game does not ask about.
+    """
     date = f" ({status['turn_string']})" if status.get("turn_string") else ""
     limit = f" of {max_turns}" if max_turns else ""
     unit_lines = (["Need orders:", *waiting] if waiting else []) + (["Need no orders now:", *busy] if busy else [])
@@ -337,7 +343,7 @@ def briefing(
     stops = [f"- {blocker(b)}" for b in blocker_reply["blockers"] if not _needs_orders(b)]
     if waiting:
         stops.append(f"- {len(waiting)} unit{'s' * (len(waiting) > 1)} above need{'s' * (len(waiting) == 1)} orders")
-    return "\n\n".join([
+    parts = [
         f"# Turn {turn}{limit}{date}\n{scores}",
         f"## Since you last looked\n{events(news(new)) or 'No news.'}",
         f"## Empire\n{empire(status)}",
@@ -345,8 +351,11 @@ def briefing(
         "## Units\n" + ("\n".join(unit_lines) or "You have no units."),
         f"## Foreign units in sight, and foreign cities\n{foreign}",
         f"## Research\n{research_text}",
-        "## Before the turn can end\n" + ("\n".join(stops) or "Nothing holds it up."),
-    ])
+    ]
+    if unused:
+        parts.append("## Open, but the turn does not wait for it\n" + "\n".join(unused))
+    parts.append("## Before the turn can end\n" + ("\n".join(stops) or "The game waits for nothing else."))
+    return "\n\n".join(parts)
 
 
 def _needs_orders(b: Message) -> bool:

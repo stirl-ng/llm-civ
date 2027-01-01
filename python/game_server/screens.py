@@ -86,6 +86,25 @@ def enemy_near(r: Message, x: int, y: int, radius: int) -> bool:
     return any(hex_distance(u["x"], u["y"], x, y, wrap_width(r)) <= radius for u in r["units"] if u["at_war"])
 
 
+def unused(status: Message, details: list[Message]) -> list[str]:
+    """What the player could use now and the game does not ask about. `details` are the city screens."""
+    lines = []
+    for c in details:
+        for currency in ("gold", "faith"):
+            costs = [p["cost"] for p in c.get("purchases", []) if p["yield"] == currency and p["can_buy_now"]]
+            if costs:
+                what = "unit or building" if len(costs) == 1 else "units and buildings"
+                lines.append(f"- {clean(c['name'])} can buy {len(costs)} {what} with {currency} now, from {min(costs)} {currency} (get_city)")
+        tiles = [t["cost"] for t in c.get("tiles_for_sale", []) if t["cost"] * 100 <= status["gold"]["current_times100"]]
+        if tiles:
+            lines.append(f"- {clean(c['name'])} can buy {len(tiles)} tile{'s' * (len(tiles) > 1)} now, from {min(tiles)} gold (get_city)")
+    trade = status.get("trade_routes", {})
+    free = trade.get("international_available", 0) - trade.get("international_used", 0)
+    if free > 0:
+        lines.append(f"- {free} trade route{'s' * (free > 1)} not in use")
+    return lines
+
+
 def positions(units: Message, cities: Message) -> list[tuple[int, int]]:
     return [(i["x"], i["y"]) for i in (*units["units"], *cities["cities"])]
 
@@ -334,6 +353,6 @@ def tech_tree(r: Message, era: Optional[str] = None, known: bool = False) -> str
         if t["requires"]:
             text += f". Needs {', '.join(clean(n) for n in t['requires'])}"
         if t["unlocks"]:
-            text += f". Unlocks {', '.join(clean(n) for n in t['unlocks'])}"
+            text += f". Unlocks {', '.join(dict.fromkeys(clean(n) for n in t['unlocks']))}"
         lines.append(text)
     return "\n".join(lines) or f"No technology matches. Eras: {', '.join(eras)}"

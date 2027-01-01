@@ -156,6 +156,12 @@ class GameServer:
             raise ToolError(f"{e} ({x},{y}): {there}.") from e
         return f"Done. {views.fight(before, await self.things_at(x, y))}".strip()
 
+    async def tile(self, x: int, y: int) -> str:
+        reply = await self.ask("get_visible_tiles")
+        found = [t for t in reply["tiles"] if (t["x"], t["y"]) == (x, y)]
+        there = await self.things_at(x, y)
+        return ", ".join([views.tile(found[0]) if found else "unexplored", *there])
+
     async def unlocks(self) -> dict[str, str]:
         return views.unlocks(await self.ask("get_tech_tree"))
 
@@ -218,12 +224,17 @@ class GameServer:
         foreign = screens.foreign(others, screens.positions(units, cities))
         names = screens.target_names(others)
 
-        city_lines = []
+        city_lines, details = [], []
         for c in cities["cities"]:
+            try:
+                detail = await self.ask("get_city", city_id=c["id"])
+            except ToolError:  # the briefing is worth more than one city's details
+                detail = {}
+            details.append(detail)
             fire = ""
             if screens.enemy_near(others, c["x"], c["y"], CITY_SIGHT):
-                fire = views.targets((await self.ask("get_city", city_id=c["id"]))["attack_targets"], names)
-            city_lines.append(views.city(c, self.memory.production.get(c["id"]), fire))
+                fire = views.targets(detail.get("attack_targets", []), names)
+            city_lines.append(views.city(c, self.memory.production.get(c["id"]), fire, detail.get("focus", "")))
 
         idle, waiting, busy = views.needing_orders(blockers), [], []
         for u in units["units"]:
@@ -244,7 +255,8 @@ class GameServer:
         self.memory.look(cities, techs)
         # Take the events last: if a read fails, they stay for the next call.
         text = views.briefing(
-            turn, max_turns, scores, self.take_events(), status, city_lines, waiting, busy, foreign, research, blockers
+            turn, max_turns, scores, self.take_events(), status, city_lines, waiting, busy, foreign, research, blockers,
+            screens.unused(status, details),
         )
         return f'{text}\n\nTo end this turn: turn={turn}, code="{self.turn_code(turn)}"'
 
@@ -520,7 +532,7 @@ def build_mcp(game: GameServer) -> MCPServer:
         enemy = any(t["at_war"] for t in before.values()) and not walking
         hit = views.fight(before, await game.things_at(x, y)) if enemy else ""
         if unit and not hit and not walking and (unit["x"], unit["y"]) != (x, y):
-            return game.with_events(f"It is not on its way to ({x},{y}). {views.unit(unit)}")
+            return game.with_events(f"It is not on its way to ({x},{y}), which is {await game.tile(x, y)}. {views.unit(unit)}")
         return await game.unit_report(unit_id, f"Done. {hit}".strip())
 
     @tool

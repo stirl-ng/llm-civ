@@ -19,7 +19,7 @@ How the instructions, the briefing and the replies to orders are written, and wh
 2. **Invite, do not command.** The player owns its aims. No "your task is", no required notes or reviews.
 3. **Show what a person sees.** A choice comes with its effect, cost and time, as the tooltip has it. A name alone makes the model play from memory, and this mod differs from what it remembers.
 4. **Say what became of an order.** A person sees a worker stop and an enemy lose health. The model knows only what the reply says. A reply shows the unit as it now stands, so no second read is needed.
-5. **Say what waits silently.** The game insists on a few things only. An empty list is "Nothing holds it up", not "Nothing to do".
+5. **Say what waits silently.** The game insists on a few things only. The briefing lists what else is open in its own part, where it applies. A list in the instructions alone was forgotten within 15 turns.
 6. **Say each thing once.** The briefing stays in the context for the rest of the game, so a repeated line costs on every later turn. Notifications that repeat another part are left out. Choices appear when there is something to choose.
 7. **An error says what to do with it.** A refused attack says what stands on the tile. A refused end of turn lists what to settle.
 8. **Plain words.** No engine units (60 for one move), no raw JSON, no icon codes.
@@ -36,7 +36,8 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 | An exploring scout ignored move orders | The unit line shows the automation, and a move ends it |
 | About one in four shots was refused, and the reply to a hit said nothing | Units and cities show what they can fire at, and the reply gives the damage |
 | 39 of 239 `end_turn` calls were refused, 37 of them sent together with orders. But 153 such calls worked, and each saved a round trip | The instructions say what sending it along means, and leave the choice to the player |
-| 11 and 14 turns without any order, with gold and a trade route unused | "Nothing. The turn can end." is gone, and the instructions list what waits silently |
+| 11 and 14 turns without any order, with gold and a trade route unused | "Nothing. The turn can end." is gone, and the briefing lists purchases and trade routes that are open |
+| A later 15-turn game (Sonnet in Pi) never opened a city, 7 turns had no order, and a refused move did not say that the tile was water | The list of what is open moved from the instructions into the briefing, and a move that leads nowhere says what the tile is |
 
 ## Checking a change
 
