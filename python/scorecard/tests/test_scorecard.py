@@ -178,6 +178,21 @@ def test_runs_with_different_tools_get_their_own_rows(tmp_path):
     assert {row.group for row in comparison.rows} == {"m in claude, version old", "m in claude, version new"}
 
 
+def test_settings_of_the_agent_split_rows_but_harness_updates_do_not(tmp_path):
+    new = {"prompt": "game", "context": 200000, "provider": "anthropic"}
+    write_run(tmp_path / "old", turn(1))
+    for name, effort, version in (("a", "low", "1"), ("b", "high", "1"), ("c", "high", "2")):
+        folder = write_run(tmp_path / name, turn(1), effort=effort, **new)
+        result = json.loads((folder / "result.json").read_text())
+        (folder / "result.json").write_text(json.dumps({**result, "harness_version": version}))
+    (comparison,) = compare(find_runs([tmp_path]))
+    assert {row.group: len(row.runs) for row in comparison.rows} == {
+        "m in claude, default effort, default context, harness prompt": 1,
+        "m in claude, low effort, 200,000 tokens of context, game prompt only": 1,
+        "m in claude, high effort, 200,000 tokens of context, game prompt only": 2,
+    }
+
+
 def test_claude_usage_with_a_session_that_was_cut_off(tmp_path):
     usage = {"input_tokens": 1, "cache_read_input_tokens": 9, "output_tokens": 5}
     call = {"type": "assistant", "message": {"id": "a", "usage": usage, "content": [{"type": "tool_use"}]}}

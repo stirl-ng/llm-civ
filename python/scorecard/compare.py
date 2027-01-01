@@ -45,7 +45,7 @@ class Comparison:
 def compare(runs: list[Run]) -> list[Comparison]:
     setups: dict[str, list[Run]] = {}
     join_same_starts(runs)
-    split_by_tools(runs)
+    name_differences(runs)
     for run in runs:
         setups.setdefault(run.setup, []).append(run)
     return [_compare(setup, same) for setup, same in setups.items()]
@@ -67,19 +67,26 @@ def join_same_starts(runs: list[Run]) -> None:
             run.setup = setup
 
 
-def split_by_tools(runs: list[Run]) -> None:
-    """Name the code version in the rows of a group whose runs had different game tools.
+def name_differences(runs: list[Run]) -> None:
+    """Give runs of one model, harness and tool set their own rows when something else about the agent differed.
 
-    The tool set is a label that somebody has to set. The harness's own list of tools shows when it is out of date.
+    Only what differs is named, so that the rows stay short. The tool set is a label that somebody has to set,
+    so the tools themselves are checked too, and the code version tells them apart.
     """
     groups: dict[str, list[Run]] = {}
     for run in runs:
         groups.setdefault(run.group, []).append(run)
     for group in groups.values():
-        offered = {frozenset(t for t in r.usage.tools if t.startswith("mcp__")) for r in group}
-        if len(offered - {frozenset()}) > 1:
-            for run in group:
-                run.version = f"version {run.commit or 'unknown'}"
+        differing = [k for k in group[0].conditions if len({r.conditions[k] for r in group}) > 1]
+        offered = {frozenset(t for t in r.usage.tools if t.startswith("mcp__")) for r in group} - {frozenset()}
+        other_tools = len(offered) > 1 or len({r.without for r in group}) > 1
+        for run in group:
+            details = [run.conditions[k] for k in differing]
+            if other_tools:
+                details.append(f"version {run.commit or 'unknown'}")
+                if run.without:
+                    details.append("without " + " ".join(sorted(run.without)))
+            run.details = ", ".join(details)
 
 
 def _compare(setup: str, runs: list[Run]) -> Comparison:

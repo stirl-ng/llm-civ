@@ -10,7 +10,7 @@ from .compare import Comparison
 from .text import Table, caution, checkpoints_table, comparison_table, outcome, runs_table
 
 COLORS = 8  # page.html has this many series colors. Rows after that share the gray of the text.
-TEXT_COLUMNS = {"Model and harness", "Run", "Outcome"}
+TEXT_COLUMNS = {"Model and harness", "Run", "Outcome", "Harness version"}
 
 
 def page(comparisons: list[Comparison], every: int) -> str:

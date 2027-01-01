@@ -42,7 +42,10 @@ class Run:
     setup: str = "unknown"  # the map, rivals and speed, or the save: only runs with the same setup compare
     game_id: Optional[int] = None  # the seed of the map
     commit: Optional[str] = None
-    version: str = ""  # set when runs of one group had different game tools, to keep them apart
+    harness_version: Optional[str] = None
+    conditions: dict[str, str] = field(default_factory=dict)  # effort, context, prompt and provider, in words
+    without: frozenset[str] = frozenset()  # game tools that were taken away
+    details: str = ""  # what tells this run's row from others of the same model. compare.py sets it
     outcome: str = "no result"
     reason: str = ""
     victory: Optional[str] = None
@@ -61,11 +64,11 @@ class Run:
 
     @property
     def group(self) -> str:
-        """What is compared: the harness with its model, and the tools it had."""
+        """What is compared: the harness with its model, the tools it had, and what else differed."""
         name = f"{self.model} in {self.harness}"
         if self.tool_set != "all":
             name += f", {self.tool_set} tools"
-        return f"{name}, {self.version}" if self.version else name
+        return f"{name}, {self.details}" if self.details else name
 
     @property
     def over(self) -> bool:
@@ -118,6 +121,9 @@ def read_run(folder: Path, log: Optional[Path] = None) -> Run:
     run.harness = options.get("harness") or run.harness
     run.tool_set = options.get("tool_set") or run.tool_set
     run.setup = _setup(options)
+    run.conditions = _conditions(options)
+    run.without = frozenset(options.get("without") or ())
+    run.harness_version = result.get("harness_version")
     run.game_id = result.get("game_id")
     run.commit = result.get("commit")
     run.hours = result.get("hours")
@@ -148,6 +154,18 @@ def _game_log(folder: Path, game_id: Optional[int]) -> Optional[Path]:
     # A run that lost its first game to a crash before any autosave has a second log.
     logs = [p for p in folder.glob("game_*.jsonl") if p.stem != "game_None"]
     return max(logs, key=lambda p: p.stat().st_mtime, default=None)
+
+
+def _conditions(options: Message) -> dict[str, str]:
+    """Runs from before these settings were recorded used the harness's own prompt and defaults."""
+    provider = options.get("provider") or {"claude": "anthropic", "codex": "openai"}.get(options.get("harness", ""))
+    context = options.get("context")
+    return {
+        "effort": f"{options.get('effort') or 'default'} effort",
+        "context": f"{context:,} tokens of context" if context else "default context",
+        "prompt": "game prompt only" if options.get("prompt") == "game" else "harness prompt",
+        "provider": f"from {provider or 'the default provider'}",
+    }
 
 
 def _setup(options: Message) -> str:

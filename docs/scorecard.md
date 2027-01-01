@@ -28,6 +28,7 @@ The numbers come from the Demographics screen, which the driver logs for every c
 ## Comparing
 
 - A row is one model in one harness with one tool set. Rows are compared only within the same setup: the same save, or the same map size, speed, difficulty and number of players.
+- Runs that differ in effort, context limit, prompt or provider get their own rows, and the row names what differs. Runs from before these were recorded count as default effort and context with the harness's own prompt. A new harness version does not split a row, but the table of runs shows it.
 - When runs with the same tool set label had different game tools, the row also names the commit, so they are not averaged together. Only Claude Code lists its tools in the log.
 - All ratings in a table are read on the same turn: the latest one that more than half of each row's runs reached. Everybody starts near 50 and drifts apart, so ratings from different turns do not compare. A finished game keeps its last rating.
 - Runs that stopped before that turn are not rated. "Runs rated" shows how many were.

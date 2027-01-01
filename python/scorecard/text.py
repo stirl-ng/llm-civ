@@ -74,13 +74,13 @@ def comparison_table(comparison: Comparison) -> Table:
 
 
 def runs_table(runs: list[Run]) -> Table:
-    header = ["Run", "Model and harness", "Outcome", "Turns", "Rating at the end", "Hours", "Cost", "Agent starts", "Game restarts"]
+    header = ["Run", "Model and harness", "Outcome", "Turns", "Rating at the end", "Hours", "Cost", "Agent starts", "Game restarts", "Harness version"]
     rows = []
     for r in runs:
         end = r.at(r.last_turn or 0)
         rows.append([
             r.name, r.group, outcome(r), f"{number(r.first_turn)} to {number(r.last_turn)}",
-            number(end.rating if end else None), number(r.hours, 1), money(r), str(r.sessions), str(r.restarts),
+            number(end.rating if end else None), number(r.hours, 1), money(r), str(r.sessions), str(r.restarts), r.harness_version or "–",
         ])
     return header, rows
 
