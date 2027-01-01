@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
-from .views import Message, _hundredths, clean, hex_distance
+from .views import Message, _hundredths, clean, hex_distance, wrap_width
 
 YIELDS = ("food", "production", "gold", "science", "culture", "faith")
 
@@ -58,7 +58,7 @@ def foreign(r: Message, mine: Iterable[tuple[int, int]]) -> str:
     def lines(items: list[Message], describe) -> list[str]:
         rows = []
         for item in items:
-            distance = min((hex_distance(item["x"], item["y"], x, y, r["map_width"]) for x, y in mine), default=None)
+            distance = min((hex_distance(item["x"], item["y"], x, y, wrap_width(r)) for x, y in mine), default=None)
             near = "" if distance is None else f", distance {distance} from your nearest unit or city"
             rows.append((distance or 0, item["y"], item["x"], f"- {_xy(item)}: {describe(item)}{near}"))
         return [row[3] for row in sorted(rows)]

@@ -304,6 +304,43 @@ def test_hex_distance(a, b, width, expected):
     assert views.hex_distance(*a, *b, width) == expected
 
 
+@pytest.mark.parametrize("wraps", [True, False])
+@pytest.mark.parametrize("width,height", [(40, 24), (66, 42), (21, 10)])
+def test_hex_distance_is_the_number_of_steps(width, height, wraps):
+    """Against a walk over the grid, with the neighbors that Civ V's plotDirection gives (STI-10)."""
+    start = (3, 5)
+    steps, edge = {start: 0}, [start]
+    while edge:
+        x, y = edge.pop(0)
+        right = x + (y & 1)
+        for nx, ny in ((x + 1, y), (x - 1, y), (right, y + 1), (right - 1, y + 1), (right, y - 1), (right - 1, y - 1)):
+            tile = (nx % width if wraps else nx, ny)
+            if 0 <= tile[0] < width and 0 <= ny < height and tile not in steps:
+                steps[tile] = steps[x, y] + 1
+                edge.append(tile)
+    assert len(steps) == width * height
+    assert {t: views.hex_distance(*start, *t, width if wraps else 0) for t in steps} == steps
+
+
+def test_map_with_edges_does_not_wrap(tmp_path):
+    tiles = [
+        dict(x=x, y=5, plot_type=2, terrain_type=0, feature_type=-1, is_hills=False, is_mountain=False, is_water=False, is_visible=True)
+        for x in (0, 79)
+    ]
+
+    async def scenario():
+        async with playing(tmp_path) as (_, dll, client):
+            await dll.connect()
+            await settle()
+            for wraps in (True, False):
+                dll.replies["get_visible_tiles"] = dict(
+                    type="visible_tiles_result", map_width=80, map_height=52, map_wraps_x=wraps, tiles=tiles,
+                )
+                _, text = await call(client, "get_map", x=0, y=5, radius=2)
+                assert ("(79,5) distance 1" in text) == wraps, text
+    run(scenario())
+
+
 def test_game_over_ends_the_wait_and_closes_the_game(tmp_path):
     def standing(player_id, civ, score, alive=True):
         return dict(player_id=player_id, team=player_id, civ=civ, is_human=player_id == 0, alive=alive, score=score, cities=3)

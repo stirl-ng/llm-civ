@@ -13,7 +13,7 @@ def _reply(command: str, **fields: Any) -> dict[str, Any]:
 
 
 FOREIGN = _reply(
-    "get_foreign_presence", map_width=80,
+    "get_foreign_presence", map_width=80, map_wraps_x=True,
     units=[
         dict(player_id=63, owner_name="Barbarians", at_war=True, name="Brute", x=51, y=18, hit_points=70,
              max_hit_points=100, strength=8, ranged_strength=0, is_combat_unit=True, is_embarked=False),

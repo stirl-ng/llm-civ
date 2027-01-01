@@ -228,14 +228,16 @@ def briefing(
 def hex_distance(x1: int, y1: int, x2: int, y2: int, width: int = 0) -> int:
     """Tiles between two plots. Odd rows are shifted half a tile right.
 
-    Pass the map width when the map wraps around east to west.
+    Pass the map width when the map wraps around east to west (see wrap_width).
     """
-    if width:
-        half = width // 2
-        x2 = x1 + (x2 - x1 + half) % width - half
-    q1, q2 = x1 - (y1 - (y1 & 1)) // 2, x2 - (y2 - (y2 & 1)) // 2
-    dq, dr = q2 - q1, y2 - y1
-    return max(abs(dq), abs(dr), abs(dq + dr))
+    dr = y2 - y1
+    dq = (x2 - y2 // 2) - (x1 - y1 // 2)
+    return min(max(abs(q), abs(dr), abs(q + dr)) for q in ((dq - width, dq, dq + width) if width else (dq,)))
+
+
+def wrap_width(reply: Message) -> int:
+    """The width to pass to hex_distance: 0 on a map with edges. Most map types wrap."""
+    return reply["map_width"] if reply.get("map_wraps_x", True) else 0
 
 
 def tile(t: Message) -> str:
@@ -281,7 +283,7 @@ def map_region(
 
     rows = []
     for t in tiles_reply["tiles"]:
-        distance = hex_distance(x, y, t["x"], t["y"], width)
+        distance = hex_distance(x, y, t["x"], t["y"], wrap_width(tiles_reply))
         if distance <= radius:
             text = f"({t['x']},{t['y']}) distance {distance}: {tile(t)}"
             if found := here.get((t["x"], t["y"]), []) + others.get((t["x"], t["y"]), []):
@@ -289,7 +291,8 @@ def map_region(
             rows.append((distance, t["y"], t["x"], text))
     rows.sort()
     header = (
-        f"Revealed tiles within {radius} of ({x},{y}). The map is {width} wide and {tiles_reply['map_height']} high; "
+        f"Revealed tiles within {radius} of ({x},{y}). The map is {width} wide and {tiles_reply['map_height']} high, "
+        f"and {'wraps around from east to west' if wrap_width(tiles_reply) else 'does not wrap around'}; "
         "y grows to the north. Tiles not listed are unexplored."
     )
     return header + "\n" + ("\n".join(r[3] for r in rows) or "No tile in this area is revealed.")
