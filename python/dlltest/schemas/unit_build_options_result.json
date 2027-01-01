@@ -22,15 +22,22 @@
                 "improvement_name": {
                   "type": "string"
                 },
-                "turns_required": {
+                "turns": {
+                  "maximum": 200,
                   "type": "integer"
+                },
+                "yield_change": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
                 }
               },
               "required": [
                 "build_name",
                 "build_type",
                 "improvement_name",
-                "turns_required"
+                "turns"
               ],
               "type": "object"
             },

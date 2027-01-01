@@ -35,7 +35,7 @@ The DLL pushes these without a request. They have no `request_id`.
 | `turn_start` | A human player's turn started |
 | `turn_complete` | The turn is over for this player |
 | `turn_end_cancelled` | The game took an accepted end of turn back |
-| `game_start` | Settings of the game, once per load |
+| `game_start` | Once per load: the civilization, leader, trait and uniques (`unique_details` says what they do and replace), `difficulty`, `speed` and `map_size` |
 | `game_over` | The game has a winner or the human player is out: `winner_team`, `victory_type`, and for each civilization its score, cities, and whether it is alive |
 | `notification`, `popup_choice_needed`, `diplomatic_message`, `tech_researched` | Things that a player sees |
 | `diplomatic_expired` | A leader's question or offer got no answer: `what` it was, and the `effect` |
@@ -70,6 +70,15 @@ These commands are in `PipeViews.cpp`. They are always for the active player, an
 | `get_tech_tree` | All technologies: cost, requirements, and what each unlocks for this civilization | `choose_tech` |
 
 `get_foreign_presence` and `get_visible_tiles` also send `map_width` and `map_wraps_x`, which are needed to measure distances. `x`, `y`, `to` and `target` of any command must be on the map: another position gets the error `INVALID_ARGUMENT`.
+
+Some older reads also carry what a tooltip says:
+
+- `get_available_policies`: `help` for each policy and branch that can be adopted. Branches that are already open are only in `unlocked_branches`.
+- `get_city_production`: `cost`, `progress` and `help` of each item; `moves`, `strength`, `ranged_strength` and `range` of units; `maintenance`, `happiness`, `yields`, `yield_percent`, `specialist_slots` and `is_world_wonder` of buildings. A zero can be left out.
+- `get_units`: for the active player's units `strength`, `ranged_strength`, `range`, `automated` (`build`, `explore` or `other`, when the unit acts by itself) and `attack_targets`, the tiles that a ranged unit can fire at now.
+- `get_unit_build_options`: `turns` that this worker needs, and `yield_change` of the tile.
+
+`move_unit` ends the automation of a unit.
 
 Values that end in `_times100` are hundredths, as in the other replies. A city's `strength` is in hundredths too.
 

@@ -139,7 +139,22 @@ def test_get_city_production(call, game):
     if not cities:
         pytest.skip(f"save '{game.save}' has no cities")
     for city in cities:
-        call("get_city_production", "city_production_result", city_id=city["id"])
+        response = call("get_city_production", "city_production_result", city_id=city["id"])
+        for item in response["trainable_units"]:
+            assert item["cost"] > 0 and item["moves"] > 0, item
+        for item in response["constructable_buildings"]:
+            assert item["cost"] > 0 and isinstance(item["maintenance"], int), item
+
+
+def test_own_units_show_their_strength(units):
+    for unit in units:
+        assert unit["is_combat_unit"] == (unit.get("strength", 0) > 0 or unit.get("ranged_strength", 0) > 0), unit
+
+
+def test_open_branches_are_not_offered_again(call):
+    response = call("get_available_policies", "available_policies_result")
+    branches = {b["id"] for b in response["unlocked_branches"]}
+    assert not branches & {b["id"] for b in response["unlockable_branches"]}
 
 
 # --- Screens (PipeViews.cpp) ------------------------------------------------
