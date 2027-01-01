@@ -109,6 +109,12 @@
     "civilizations": {
       "items": {
         "properties": {
+          "ask_opinion_about": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "at_war": {
             "type": "boolean"
           },
@@ -130,6 +136,12 @@
           "era": {
             "type": "string"
           },
+          "joint_war_about": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
           "leader": {
             "type": "string"
           },
@@ -147,6 +159,12 @@
           },
           "they_denounced_you": {
             "type": "boolean"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "you_denounced_them": {
             "type": "boolean"

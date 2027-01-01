@@ -458,7 +458,8 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_diplomacy() -> str:
-        """Civilizations and city-states you have met: score, relations, influence, quests, and what you can do with each city-state."""
+        """Civilizations and city-states you have met: score, relations, influence, quests, what you can
+        bring up with each leader, and what you can do with each city-state."""
         return screens.diplomacy(await game.ask("get_diplomacy"))
 
     @tool
@@ -475,6 +476,25 @@ def build_mcp(game: GameServer) -> MCPServer:
     async def answer_trade_offer(ai_player_id: int, accept: bool) -> str:
         """Accept or refuse the deal that another civilization has put on the table."""
         return await game.act("trade_respond", ai_player_id=ai_player_id, accept=accept)
+
+    @tool
+    async def answer_leader(question_id: int, answer: int) -> str:
+        """Answer a question or remark of another leader with one of the numbered answers that came with it."""
+        return await game.act("answer_leader", question_id=question_id, answer=answer)
+
+    @tool
+    async def talk_to_leader(player_id: int, topic: str, about_player_id: Optional[int] = None) -> str:
+        """Bring something up with the leader of another civilization. get_diplomacy lists the topics that are open now.
+        peace: ask for their terms, which you can then accept or refuse.
+        friendship: propose a declaration of friendship. end_friendship: end it, which angers them.
+        denounce: condemn them in front of every leader.
+        stop_settling, stop_spying, stop_converting, stop_digging: ask them not to do that to you any more.
+        move_troops: ask them to take their army away from your border. If they refuse, they declare war on you.
+        share_intrigue: warn them of a plot that your spies found.
+        joint_war: ask a friend to attack a third civilization with you. It can start at once.
+        ask_opinion: ask what they think of a third civilization.
+        about_player_id: the third civilization, for joint_war and ask_opinion."""
+        return await game.act("talk_to_leader", player_id=player_id, topic=topic, about_player_id=about_player_id)
 
     @tool
     async def choose_goody_hut_reward(goody_id: int) -> str:

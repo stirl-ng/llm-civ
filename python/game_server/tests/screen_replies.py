@@ -67,7 +67,7 @@ DIPLOMACY = _reply(
         dict(player_id=1, civilization="Rome", leader="Augustus Caesar", score=70, era="Ancient Era", at_war=False,
              can_declare_war=False, attitude="guarded", declared_friendship=False, you_denounced_them=False,
              they_denounced_you=True, their_borders_open_to_you=False, your_borders_open_to_them=False,
-             defensive_pact=False, research_agreement=False),
+             defensive_pact=False, research_agreement=False, topics=["friendship", "joint_war"], joint_war_about=[3, 4]),
         dict(player_id=2, civilization="China", leader="Wu Zetian", score=55, era="Ancient Era", at_war=True,
              can_declare_war=False, declared_friendship=False, you_denounced_them=False, they_denounced_you=False,
              their_borders_open_to_you=False, your_borders_open_to_them=False, defensive_pact=False,

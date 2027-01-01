@@ -4,6 +4,12 @@
     "blockers": {
       "items": {
         "properties": {
+          "extra_game_data": {
+            "type": "integer"
+          },
+          "game_data_index": {
+            "type": "integer"
+          },
           "notification_index": {
             "type": "integer"
           },

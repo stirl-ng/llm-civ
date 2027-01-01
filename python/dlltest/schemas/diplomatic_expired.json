@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "diplo_ui_state": {
+      "type": "integer"
+    },
+    "effect": {
+      "type": "string"
+    },
+    "game_id": {
+      "type": "integer"
+    },
+    "player": {
+      "type": "integer"
+    },
+    "player_name": {
+      "type": "string"
+    },
+    "turn": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string"
+    },
+    "what": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "diplo_ui_state",
+    "effect",
+    "game_id",
+    "player",
+    "player_name",
+    "turn",
+    "type",
+    "what"
+  ],
+  "title": "diplomatic_expired",
+  "type": "object"
+}

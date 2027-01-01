@@ -187,7 +187,21 @@ def offer(deal: Message, leader: Optional[int]) -> str:
     for who, theirs in (("They give", True), ("You give", False)):
         given = [i.get("text") or json.dumps(i) for i in items if (i.get("from_player") == leader) is theirs]
         sides.append(f"{who}: {clean(', '.join(given)) or 'nothing'}.")
-    return f"Deal offered. {' '.join(sides)} answer_trade_offer(ai_player_id={leader}, accept=...) answers it, this turn only."
+    return f"Deal offered. {' '.join(sides)} answer_trade_offer(ai_player_id={leader}, accept=...) answers it."
+
+
+def question(m: Message) -> str:
+    """The answers that a leader's question can have, and how to give one."""
+    lines = [f"answer_leader(question_id={m['question_id']}, answer=...) answers it:"]
+    for a in m["answers"]:
+        lines.append(f"  {a['answer']}. {clean(a['text'])}" + (f" ({clean(a['note'])})" if "note" in a else ""))
+    return "\n".join(lines)
+
+
+def no_answer(m: Message) -> str:
+    """Until when an offer or a question stands, and what it means to leave it."""
+    until = f"It stands until the end of turn {m['turn'] + 1}. " if "turn" in m else ""
+    return f"{until}No answer: {m['no_answer']}."
 
 
 def event(m: Message) -> str:
@@ -199,11 +213,18 @@ def event(m: Message) -> str:
         if m.get("x", -1) >= 0 and m.get("y", -1) >= 0:
             text += f" (at {m['x']},{m['y']})"
         return prefix + text
-    if kind == "diplomatic_message":
+    if kind in ("diplomatic_message", "diplomatic_expired"):
         leader = f"{m['player_name']} (player {m.get('player')})" if m.get("player_name") else f"Player {m.get('player')}"
+    if kind == "diplomatic_expired":
+        return f"{prefix}The {m['what']} from {leader} has expired. {m['effect']}"
+    if kind == "diplomatic_message":
         text = f"{leader} says: {clean(m.get('message', '')) or '(nothing)'}"
         if deal := m.get("deal"):
             text += f" {offer(deal, m.get('player'))}"
+        if m.get("answers"):
+            text += f" {question(m)}"
+        if "no_answer" in m:
+            text += f"{chr(10) + '  ' if m.get('answers') else ' '}{no_answer(m)}"
         return prefix + text
     if kind == "tech_researched":
         return f"{prefix}Research finished: tech {m.get('tech')}"

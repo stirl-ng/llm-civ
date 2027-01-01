@@ -9,6 +9,7 @@
       "is_human": true,
       "name": "Napoleon",
       "player_id": 0,
+      "science_per_turn": 5,
       "score": 41,
       "stats": {
         "approval": 9,
@@ -31,6 +32,7 @@
       "is_human": false,
       "name": "Kamehameha",
       "player_id": 1,
+      "science_per_turn": 5,
       "score": 47,
       "stats": {
         "approval": 12,
@@ -53,6 +55,7 @@
       "is_human": false,
       "name": "Hiawatha",
       "player_id": 2,
+      "science_per_turn": 5,
       "score": 43,
       "stats": {
         "approval": 12,
@@ -75,6 +78,7 @@
       "is_human": false,
       "name": "Enrico Dandolo",
       "player_id": 3,
+      "science_per_turn": 5,
       "score": 44,
       "stats": {
         "approval": 13,
@@ -97,6 +101,7 @@
       "is_human": false,
       "name": "Pacal",
       "player_id": 4,
+      "science_per_turn": 5,
       "score": 42,
       "stats": {
         "approval": 12,
@@ -119,6 +124,7 @@
       "is_human": false,
       "name": "William",
       "player_id": 5,
+      "science_per_turn": 5,
       "score": 43,
       "stats": {
         "approval": 13,

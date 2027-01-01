@@ -43,19 +43,22 @@ def wait_for_turn_start(dll: DllTransport, turn: int, timeout: float = AI_TURN_T
             return event
 
 
-def force_end_turn(dll: DllTransport, call) -> int:
-    """Clear the blockers a test can clear, force the turn to end, and return the new turn."""
+def request_end_of_turn(dll: DllTransport, call) -> int:
+    """Clear the blockers a test can clear, force the turn to end, and return the turn that ends."""
     turn = current_turn(call)
     for _ in range(5):
         response = dll.request({"type": "force_end_turn"})
         if response.get("type") == "force_end_turn_ack":
-            break
+            return turn
         if response.get("code") == "CANNOT_FORCE_END_TURN" and clear_blocker(call, response.get("blocking_type")):
             continue
         raise AssertionError(f"turn {turn}: cannot end the turn: {response}")
-    else:
-        raise AssertionError(f"turn {turn}: still blocked after clearing blockers")
+    raise AssertionError(f"turn {turn}: still blocked after clearing blockers")
 
+
+def force_end_turn(dll: DllTransport, call) -> int:
+    """End the turn, and return the new turn once it has started."""
+    turn = request_end_of_turn(dll, call)
     event = wait_for_turn_start(dll, turn + 1)
     assert event["player_id"] == call("get_state", "state_refresh")["state"]["activePlayer"]
     return turn + 1
@@ -74,6 +77,12 @@ def clear_blocker(call, blocking_type: str | None) -> bool:
                 call("set_city_production", "set_city_production_result",
                      city_id=city["id"], order_type=0, item_id=unit["id"])
         return True
+    if blocking_type == "ENDTURN_BLOCKING_UNIT_PROMOTION":
+        ready = [u for u in call("get_unit_promotions", "get_unit_promotions_result")["units"] if u["available_promotions"]]
+        for unit in ready:
+            call("promote_unit", "promote_unit_result",
+                 unit_id=unit["unit_id"], promotion_id=unit["available_promotions"][0]["promotion_id"])
+        return bool(ready)
     if blocking_type in ("ENDTURN_BLOCKING_POLICY", "ENDTURN_BLOCKING_FREE_POLICY"):
         policies = call("get_available_policies", "available_policies_result")
         if policies["adoptable_policies"]:
