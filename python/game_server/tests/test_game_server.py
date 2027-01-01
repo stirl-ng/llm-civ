@@ -54,11 +54,11 @@ def test_briefing_shows_what_a_player_sees(tmp_path):
             ok, text = await call(client, "get_briefing")
             assert ok, text
             for expected in (
-                "# Turn 12 (3280 BC)", "- [turn 12] Barbarians sighted", "Gold: 37 (+3 per turn)",
+                "# Turn 12 of 330 (3280 BC)\nScores: you 41. Not met yet: 5", "- [turn 12] Barbarians sighted", "Gold: 37 (+3 per turn)",
                 "Happiness: +9", "Culture: 4/10 to next policy (+2 per turn)", "Golden age: 113/335",
-                "Paris (city 1025) at (50,17) [capital], population 2, food 14/16 (grows in 1 turns), strength 16.3",
+                "Paris (city 1025) at (50,17) [capital], population 2, food 14/16 (grows in 1 turn), strength 16.3",
                 "Producing: Granary, 5 turns left", "Warrior (unit 1002) at (49,17), moves 2/2",
-                "Researching: Sailing, 1 turns left", "Worker (unit 1056) at (50,16) needs orders",
+                "Researching: Sailing, 1 turn left", "Need orders:\nWarrior (unit 1002)", "- 3 units above need orders",
             ):
                 assert expected in text, f"{expected!r} not in:\n{text}"
     run(scenario())
@@ -292,7 +292,7 @@ def test_every_read_tool_renders_recorded_replies(tmp_path):
                 ("get_research", {}, "Archery (tech 3, 5 turns)"),
                 ("get_policies", {}, "Open branches: Liberty (branch 1)"),
                 ("get_cities", {}, "Paris"),
-                ("get_city_production", {"city_id": 1025}, "order_type unit: Settler (item 0, 9 turns)"),
+                ("get_city_production", {"city_id": 1025}, "order_type unit:\n- Settler (item 0, 9 turns)"),
                 ("get_units", {}, "Scout (unit 1049)"),
                 ("get_reachable_tiles", {"unit_id": 1002}, "(50,17): 1 moves left on arrival"),
                 ("get_build_options", {"unit_id": 1056}, "Construct a Farm (build_type 2)"),
