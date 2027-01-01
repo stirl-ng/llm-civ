@@ -1,0 +1,7 @@
+# The same model in the harness that every model can share. Needs OPENAI_API_KEY, or Pi signed in with a ChatGPT plan.
+harness: pi
+provider: openai
+model: gpt-6.2-sol
+effort: medium
+context: 200000
+model_window: 272000

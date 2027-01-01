@@ -12,13 +12,17 @@ from pathlib import Path
 from .civ import Civ, NewGame, find_install, find_user_dir
 from .driver import Options, Run
 from .harness import HARNESSES
+from .player import load, names
 
 
 def main() -> int:
     defaults = NewGame()
     parser = argparse.ArgumentParser(prog="play", description=__doc__)
-    parser.add_argument("--harness", choices=HARNESSES, default="claude")
-    parser.add_argument("--model", help="model name for the harness (default: the harness's own)")
+    parser.add_argument("--player", default="sonnet", help=f"who plays: a YAML file, or one of {', '.join(names())}")
+    parser.add_argument("--harness", choices=HARNESSES, help="instead of the player's own, like the next three")
+    parser.add_argument("--provider")
+    parser.add_argument("--model")
+    parser.add_argument("--effort")
     parser.add_argument("--save", help="modded save to load, such as dlltest_base.Civ5Save (default: a new game)")
     parser.add_argument("--stop-at-turn", type=int, help="end the run at this turn")
     parser.add_argument("--world", default=defaults.world)
@@ -35,18 +39,22 @@ def main() -> int:
     # Outside the repository: a harness also reads the instruction files of the folders above its own.
     parser.add_argument("--runs", type=Path, default=Path.home() / "llm-civ-runs", help="where results go")
     args = parser.parse_args()
-    if bool(args.without) != bool(args.tool_set):
-        parser.error("--without and --tool-set go together")
+    try:
+        player = load(
+            args.player, harness=args.harness, provider=args.provider, model=args.model, effort=args.effort,
+            tool_set=args.tool_set, without=args.without or None,
+        )
+    except ValueError as e:
+        parser.error(str(e))
 
     options = Options(
-        harness=args.harness, model=args.model, save=args.save, stop_at_turn=args.stop_at_turn,
+        player=player, save=args.save, stop_at_turn=args.stop_at_turn,
         game_port=args.game_port, mcp_port=args.mcp_port,
-        tool_set=args.tool_set or "all", without=tuple(args.without),
         new_game=NewGame(
             args.world, args.speed, args.difficulty, args.players, args.city_states, args.civ
         ),
     )
-    folder = args.runs / f"{datetime.now():%Y%m%d-%H%M%S}-{args.harness}"
+    folder = args.runs / f"{datetime.now():%Y%m%d-%H%M%S}-{player.name}"
     folder.mkdir(parents=True)
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",

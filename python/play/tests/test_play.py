@@ -14,6 +14,7 @@ from game_server.tests.fake_dll import GAME_ID, FakeDll
 from play import driver, harness
 from play.civ import NewGame, build_script
 from play.driver import Options, Run
+from play.player import Player
 
 # Ends turns until the server says the game is over, or until it has ended `limit` turns.
 AGENT = """
@@ -113,7 +114,8 @@ def play(monkeypatch, tmp_path, ports, civ, turns_per_session=100, **options):
     )
     monkeypatch.setitem(harness.HARNESSES, "fake", fake)
     monkeypatch.setenv("PYTHONPATH", ":".join(sys.path))
-    settings = Options(harness="fake", game_port=ports[0], mcp_port=ports[1], retry_seconds=0.01, **options)
+    player = Player("fake", "fake", without=options.pop("without", ()), tool_set=options.pop("tool_set", "all"))
+    settings = Options(player, game_port=ports[0], mcp_port=ports[1], retry_seconds=0.01, **options)
     run = Run(settings, tmp_path, civ)
     result = asyncio.run(asyncio.wait_for(run.play(), 50))
     assert json.loads((tmp_path / "result.json").read_text())["outcome"] == result["outcome"]

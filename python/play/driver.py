@@ -22,6 +22,7 @@ from game_server.server import GameServer, build_mcp
 
 from . import harness as harnesses
 from .civ import Civ, CivError, NewGame
+from .player import Player
 
 logger = logging.getLogger(__name__)
 
@@ -34,13 +35,10 @@ class GaveUp(Exception):
 
 @dataclass
 class Options:
-    harness: str = "claude"
-    model: Optional[str] = None
+    player: Player
     save: Optional[str] = None  # file name of a modded save; None starts a new game
     new_game: NewGame = field(default_factory=NewGame)
     stop_at_turn: Optional[int] = None
-    tool_set: str = "all"  # the name of this set of tools in the results
-    without: tuple[str, ...] = ()  # game tools that the agent does not get, to compare tool sets
     game_port: int = 8770
     mcp_port: int = 8771
     load_seconds: float = 420.0  # from the launch to hello
@@ -63,13 +61,15 @@ class Run:
         self.started = time.time()
         self.sessions: list[dict[str, Any]] = []
         self.restarts: list[dict[str, Any]] = []
+        harnesses.check(options.player)
+        self.harness_version = harnesses.version(options.player.harness)
         self.turn = -1  # the highest turn reached
 
     async def play(self) -> dict[str, Any]:
         """Play until the game is over, the turn limit, or a failure. Return the result."""
         options, state = self.options, self.game.state
         mcp = build_mcp(self.game)
-        for tool in options.without:
+        for tool in options.player.without:
             mcp.remove_tool(tool)  # raises on a name that does not exist
         await self.game.bridge.start(port=options.game_port)
         server = asyncio.create_task(
@@ -182,7 +182,7 @@ class Run:
         workspace = self.folder / "workspace"
         url = f"http://127.0.0.1:{options.mcp_port}/mcp"
         # Longer than end_turn waits, so that the harness never cuts a call off.
-        harness = harnesses.prepare(options.harness, workspace, url, options.turn_wait + 300)
+        harness = harnesses.prepare(options.player, workspace, url, options.turn_wait + 300)
         idle, resume = 0, False
         while True:
             if self.game.over():
@@ -206,7 +206,7 @@ class Run:
 
     async def _session(self, harness: harnesses.Harness, workspace: Path, prompt: str, resume: bool) -> int:
         number = len(self.sessions) + 1
-        command = harnesses.resolve(harness.command(workspace, self.options.model, resume, prompt))
+        command = harnesses.resolve(harness.command(workspace, self.options.player, resume, prompt))
         log = self.folder / f"agent_{number:03}.jsonl"
         session = {"log": log.name, "resumed": resume, "from_turn": self.turn}
         self.sessions.append(session)
@@ -231,6 +231,9 @@ class Run:
 
     def _save_result(self, outcome: str, reason: str) -> dict[str, Any]:
         state = self.game.state
+        # The player's settings sit next to the others, where the scorecard reads them.
+        options = asdict(self.options)
+        player = options.pop("player")
         result = {
             "outcome": outcome,
             "reason": reason,
@@ -240,7 +243,8 @@ class Run:
             "game_id": state.game_id,
             "player_id": state.default_player,
             "game_over": state.game_over,
-            "options": asdict(self.options),
+            "options": {**options, **player, "player": player["name"]},
+            "harness_version": self.harness_version,
             "sessions": self.sessions,
             "restarts": self.restarts,
         }

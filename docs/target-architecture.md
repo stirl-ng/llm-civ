@@ -44,6 +44,7 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 | D6 | The Game Server keeps a **state model** that push events update. It can also send **on-demand reads** to the DLL to confirm ground truth. | Decided | See [Push, not poll](#push-not-poll). |
 | D7 | **Perception views** are designed as the human UI: top bar, city screen, map region, unit panel, diplomacy screen, "next action" list. `docs/information-gaps.md` is the spec. The ASCII map is removed. | Decided | The v1 ASCII map failed. The LLM could not see foreign units, gold, or happiness. |
 | D8 | **No custom agent runtime.** The agents are existing harnesses. **Pi** is the default. **Claude Code** and **Codex** are for comparison. All connect to the Game Server through MCP. | Decided | These harnesses already do the loop, context compaction, and model support. Pi has built-in MCP (pi.dev, 2026). |
+| D17 | **A player is one file**: harness, provider, model, effort, context limit, prompt, tool set (`python/play/players/`). Every result records all of them and the harness version. Runs that differ in any of them are different players. | Proposed | The harness and its settings change the play, not only the model. A [Civ V study](https://arxiv.org/html/2604.07733v1) measured one change of the agent setup as +75 Elo for one model and -99 for another. See [Harnesses](#harnesses). |
 | D9 | **The LLM plays like a human.** The harness and the Game Server never make choices for it: no automatic skip or fortify, no automatic promotions. Nothing is mandatory (strategy, recaps, notes). Influence comes only from the instruction text. | Decided | Agency is part of the project. Autopilot hides units from the LLM. See `MODEL_WELFARE.md`. |
 | D10 | **Turn delivery**: `end_turn` blocks until this player's next turn starts, then returns the next turn's briefing. It needs the code that only that turn's briefing shows, because agents send several `end_turn` calls in one message and would end turns they have not seen. One long harness session plays the whole game. | Proposed | This is push-based and needs no driver process. The harness does its own compaction. Risk: tool-call timeouts (see Open questions). |
 | D11 | **Agent memory = files in the agent workspace**, written with the harness's own file tools. The workspace instruction file (`AGENTS.md` / `CLAUDE.md`) is the system prompt. The v1 journal tools are removed. | Proposed | All harnesses can do this already. There is no memory API to maintain. |
@@ -79,6 +80,28 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 - **Scorecard**: JSONL + demographics → a results table for each game.
 - **Replay viewer**: v1 `dashboard.py` becomes a viewer that reads the logs.
 - **Log analysis**: `analyze_logs.py` stays if it is useful.
+
+---
+
+## Harnesses
+
+`python -m play --player NAME` plays as `python/play/players/NAME.yaml`. By default a player sees our game text instead of the harness's own prompt, and all harnesses summarize at the same conversation length.
+
+`play/tests/test_harnesses.py` runs each installed harness against a stand-in model and checks what it really sends. Run it after a harness update. Measured 2027-01-01:
+
+| | Claude Code 2.1.358 | Codex 0.180.0 | Pi 1.12.0 |
+|---|---|---|---|
+| Models | Claude | OpenAI, or an address that speaks the Responses API | Most providers, and local ones |
+| Plan sign-in | Claude | ChatGPT | ChatGPT and others; its docs list none for Claude |
+| Game tools | Direct | Older GPT models: direct. GPT-6: called from JavaScript that the model writes, and Codex has no switch for this that we found | Direct |
+| Notes | File tools | Shell and patch tool | File tools |
+| What stays of its own | One line on who it is, and the folder, date and system | The sandbox rules, extra tools | The model name and the folder |
+
+Two consequences:
+- **Same model, two harnesses** is a comparison of harnesses. **Same harness, two models** is a comparison of models, and only Pi can do that across providers.
+- Notes depend on the harness's file tools (D11). Notes tools in the Game Server would give every player the same memory. Proposed, not built.
+
+Codex reads the personal `AGENTS.md` in its home folder and cannot be told not to, so a run stops with an error when there is one.
 
 ---
 
