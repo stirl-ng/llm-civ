@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-WEIGHTS = {"population": 25, "production": 20, "science": 25, "land": 10, "gold": 10, "military": 10}
+# Science is the output per turn. Older logs do not have it for rivals. Then the other weights share its part.
+WEIGHTS = {"population": 25, "production": 20, "science": 15, "techs": 10, "land": 10, "gold": 10, "military": 10}
 
 # Civ's Demographics screen inflates population: a city of size n counts as n ** 2.8 thousand people.
 POPULATION_POWER = 2.8
@@ -23,14 +24,17 @@ def stats(player: dict[str, Any]) -> Stats:
     Newer DLLs also send plain counts. Those are finer than the screen's figures, so they win.
     """
     raw = player["stats"]
-    return {
+    rated = {
         "population": player.get("citizens", max(0, raw["population"]) ** (1 / POPULATION_POWER)),
         "production": max(0, raw["production"]),
-        "science": player.get("techs", raw["literacy"]),
+        "techs": player.get("techs", raw["literacy"]),
         "land": max(0, raw["land"]),
         "gold": max(0, raw["gold"]),
         "military": max(0, raw["military"]),
     }
+    if "science_per_turn" in player:
+        rated["science"] = max(0, player["science_per_turn"])
+    return rated
 
 
 def rate(me: Optional[Stats], rivals: list[Optional[Stats]]) -> tuple[Optional[float], dict[str, float]]:
@@ -38,12 +42,13 @@ def rate(me: Optional[Stats], rivals: list[Optional[Stats]]) -> tuple[Optional[f
     if not rivals:
         return None, {}
     parts = {}
-    for stat in WEIGHTS:
+    known = [p for p in (me, *rivals) if p]
+    for stat in [s for s in WEIGHTS if all(s in p for p in known)]:
         mine = me[stat] if me else 0
         average = sum(r[stat] if r else 0 for r in rivals) / len(rivals)
         # Nobody has any, for example no gold income on the first turn.
         parts[stat] = 100 * mine / (mine + average) if mine + average else 50.0
-    return sum(WEIGHTS[s] * parts[s] for s in parts) / sum(WEIGHTS.values()), parts
+    return sum(WEIGHTS[s] * parts[s] for s in parts) / sum(WEIGHTS[s] for s in parts), parts
 
 
 def rank(me: Optional[Stats], rivals: list[Optional[Stats]], stat: str) -> int:

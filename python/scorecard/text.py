@@ -89,7 +89,7 @@ def checkpoints_table(run: Run, every: int) -> Table:
     """One row each `every` turns, the last one, and the last one with the player's own figures. Ranks are among the civilizations in the game."""
     header = [
         "Turn", "Rating", "Cities", "Citizens", "Science", "Culture", "Gold",
-        *(f"{name} rank" for name in ("Population", "Production", "Science", "Land", "Gold", "Military")),
+        *(f"{name} rank" for name in ("Population", "Production", "Science", "Techs", "Land", "Gold", "Military")),
     ]
     wanted, due = [], None
     last = [run.snapshots[-1], run.own(run.last_turn or 0)] if run.snapshots else []
@@ -100,7 +100,7 @@ def checkpoints_table(run: Run, every: int) -> Table:
     rows = []
     for s in wanted:
         ranks = [f"{s.ranks[k]} of {s.players}" if k in s.ranks else "–"
-                 for k in ("population", "production", "science", "land", "gold", "military")]
+                 for k in ("population", "production", "science", "techs", "land", "gold", "military")]
         rows.append([
             str(s.turn), number(s.rating), number(s.cities), number(s.citizens),
             number(s.science, 1), number(s.culture, 1), number(s.gold, 1), *ranks,

@@ -240,7 +240,7 @@ def _snapshots(
             rivals |= {p["player_id"] for p in reply["players"]} - {me}
             others = [stats.get(r) for r in rivals]
             s.rating, s.parts = rating.rate(stats.get(me), others)
-            s.ranks = {stat: rating.rank(stats.get(me), others, stat) for stat in rating.WEIGHTS}
+            s.ranks = {stat: rating.rank(stats.get(me), others, stat) for stat in s.parts}
             s.players = 1 + len(rivals)
         if reply := status.get(turn):
             s.science = reply["science"]["per_turn_times100"] / 100

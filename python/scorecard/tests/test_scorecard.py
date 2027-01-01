@@ -74,10 +74,18 @@ def test_rating_scale():
 def test_plain_counts_of_newer_dlls_win(tmp_path):
     reply = demographics()
     for p in reply["players"]:
-        p.update(citizens=4 if p["player_id"] == 0 else 2, techs=6)
+        me = p["player_id"] == 0
+        p.update(citizens=4 if me else 2, techs=6, science_per_turn=5 if me else 10)
     run = read_run(write_run(tmp_path / "a", [incoming("turn_start", player_id=0, turn=1), {"direction": "incoming", **reply}]))
     assert run.snapshots[0].parts["population"] == pytest.approx(66.7, abs=0.1)
-    assert run.snapshots[0].parts["science"] == 50
+    assert run.snapshots[0].parts["techs"] == 50
+    assert run.snapshots[0].parts["science"] == pytest.approx(33.3, abs=0.1)
+
+
+def test_logs_without_science_for_rivals_are_rated_on_the_rest():
+    me = {"population": 1, "production": 1, "techs": 1, "land": 1, "gold": 1, "military": 1}
+    rating, parts = rate(me, [me])
+    assert rating == 50 and "science" not in parts
 
 
 def test_counts_orders_refusals_and_forced_turns(tmp_path):

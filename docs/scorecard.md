@@ -14,14 +14,14 @@ python -m scorecard path/to/run path/to/game_123.jsonl # chosen runs or bare gam
 The rating says how strong the civilization is next to its rivals in the same game, from 0 to 100.
 
 - For each stat: mine / (mine + the average rival's) × 100.
-- The rating is the weighted average: population 25, science 25, production 20, land 10, gold 10, military 10.
+- The rating is the weighted average: population 25, production 20, science per turn 15, known techs 10, land 10, gold 10, military 10.
 - 50 is level with the average rival, 67 is twice as strong, 33 is half as strong. An eliminated civilization rates 0. A conquered rival counts as 0 in the average.
 
 The numbers come from the Demographics screen, which the driver logs for every civilization at the start of each turn. The agent does not see that read. The weights are a judgement, not a measurement. They are in one place, `WEIGHTS` in `python/scorecard/rating.py`, and old runs can be rated again after a change.
 
 **The outcome is separate.** Winning does not raise the rating, because a strong civilization can lose to a science victory and a weak one can win a vote. Read both.
 
-**It is relative.** When the rival also does better, a better game can get the same rating. Read it next to science, citizens and cities, which are absolute. In the rating, science is the number of known techs, because the game log has no science per turn for rivals. Techs add up slowly, so a recent jump in science hardly shows.
+**It is relative.** When the rival also does better, a better game can get the same rating. Read it next to science, citizens and cities, which are absolute.
 
 **Why not Civ's own score?** It counts wonders and land heavily and says nothing about rivals. It is used only for the final place.
 
@@ -46,6 +46,8 @@ The numbers come from the Demographics screen, which the driver logs for every c
 
 ## Limits
 
-- DLLs from before the plain counts (`citizens`, `techs`) give only the screen's figures: population is then estimated, and science is the rounded literacy percentage. Ratings from before and after that change differ a little.
+- Logs from before `science_per_turn` was added have it only for the player. They are rated on the other stats, so a jump in science hardly shows there.
+- In runs of commit 1f26707 and earlier, the game had no city-states, whatever `new_game.city_states` in `result.json` says. Do not compare them with later runs unless that value is corrected to 0.
+- DLLs from before the plain counts (`citizens`, `techs`) give only the screen's figures: population is then estimated, and techs are the rounded literacy percentage. Ratings from before and after that change differ a little.
 - When a Codex session is resumed, its totals may include the earlier sessions, so its tokens are marked `~`.
 - Logs from v1 can be read, but v1 recorded rivals only when the agent asked, so most have no rating.
