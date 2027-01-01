@@ -99,6 +99,7 @@ Bugs, gaps, and work items are tracked in Linear: project **LLM-Civ** in team **
 
 - `docs/target-architecture.md` — **v2 direction; source of truth**
 - `docs/testing.md` — DLL test harness (`python/dlltest/`): the build → load → pytest loop
+- `docs/scorecard.md` — how runs are rated and compared (`python -m scorecard`)
 - `docs/systems.md` — v1 system inventory with status ratings
 - `docs/issues.md` — active bugs and known gaps (not here)
 - `docs/todo.md` — near-term work items

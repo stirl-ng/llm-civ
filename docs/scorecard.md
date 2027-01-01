@@ -1,0 +1,46 @@
+# Scorecard
+
+`python -m scorecard` reads the run folders that `python -m play` leaves in `~/llm-civ-runs` and answers three questions: how did each game end, how well did the LLM play, and which model or tool set does better (D14 in `target-architecture.md`).
+
+```bash
+cd python
+python -m scorecard                                    # every run
+python -m scorecard ~/llm-civ-runs --html report.html  # also a page with charts
+python -m scorecard path/to/run path/to/game_123.jsonl # chosen runs or bare game logs
+```
+
+## The rating
+
+The rating says how strong the civilization is next to its rivals in the same game, from 0 to 100.
+
+- For each stat: mine / (mine + the average rival's) × 100.
+- The rating is the weighted average: population 25, science 25, production 20, land 10, gold 10, military 10.
+- 50 is level with the average rival, 67 is twice as strong, 33 is half as strong. An eliminated civilization rates 0. A conquered rival counts as 0 in the average.
+
+The numbers come from the Demographics screen, which the driver logs for every civilization at the start of each turn. The agent does not see that read. The weights are a judgement, not a measurement. They are in one place, `WEIGHTS` in `python/scorecard/rating.py`, and old runs can be rated again after a change.
+
+**The outcome is separate.** Winning does not raise the rating, because a strong civilization can lose to a science victory and a weak one can win a vote. Read both.
+
+**Why not Civ's own score?** It counts wonders and land heavily and says nothing about rivals. It is used only for the final place.
+
+## Comparing
+
+- A row is one model in one harness with one tool set. Rows are compared only within the same setup: the same save, or the same map size, speed, difficulty and number of players.
+- All ratings in a table are read on the same turn: the latest one that more than half of each row's runs reached. Everybody starts near 50 and drifts apart, so ratings from different turns do not compare. A finished game keeps its last rating.
+- Runs that stopped before that turn are not rated. "Runs rated" shows how many were.
+- Fewer than 3 games in a row prove little. To take out the luck of the map, start every run from the same save.
+
+## The other numbers
+
+| Column | Meaning |
+|---|---|
+| Orders per turn, orders refused | Commands that change the game, and the share that the game did not accept |
+| Tokens per turn | Input (with cached) and output tokens. `~` marks a figure that is not exact, for example because a session was cut off before it reported |
+| Cost | At API prices, as the harness reports it. `>` means that at least one session did not report. Codex reports no cost |
+| Agent starts, game restarts | How often the driver had to start the harness or Civ V |
+
+## Limits
+
+- DLLs from before the plain counts (`citizens`, `techs`) give only the screen's figures: population is then estimated, and science is the rounded literacy percentage. Ratings from before and after that change differ a little.
+- When a Codex session is resumed, its totals may include the earlier sessions, so its tokens are marked `~`.
+- Logs from v1 can be read, but v1 recorded rivals only when the agent asked, so most have no rating.

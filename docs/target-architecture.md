@@ -76,7 +76,7 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 - Pi is the default. Claude Code and Codex use the same workspace and change only the instruction file name.
 
 ### 4. Tooling (offline)
-- **Scorecard**: JSONL + demographics → a results table for each game.
+- **Scorecard**: JSONL + demographics → a rating and a results table for each game, and a comparison of models and tool sets. Built in `python/scorecard/`; see `docs/scorecard.md`.
 - **Replay viewer**: v1 `dashboard.py` becomes a viewer that reads the logs.
 - **Log analysis**: `analyze_logs.py` stays if it is useful.
 
