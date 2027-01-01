@@ -1,6 +1,7 @@
 {
   "map_height": 42,
   "map_width": 66,
+  "map_wraps_x": true,
   "tiles": [
     {
       "feature_type": -1,
@@ -11,7 +12,8 @@
       "plot_type": 0,
       "terrain_type": 7,
       "x": 48,
-      "y": 13
+      "y": 13,
+      "yields": {}
     },
     {
       "feature_type": -1,
@@ -22,7 +24,10 @@
       "plot_type": 1,
       "terrain_type": 1,
       "x": 49,
-      "y": 14
+      "y": 14,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -33,7 +38,10 @@
       "plot_type": 3,
       "terrain_type": 5,
       "x": 50,
-      "y": 14
+      "y": 14,
+      "yields": {
+        "food": 1
+      }
     },
     {
       "feature_type": -1,
@@ -44,7 +52,10 @@
       "plot_type": 3,
       "terrain_type": 5,
       "x": 51,
-      "y": 14
+      "y": 14,
+      "yields": {
+        "food": 1
+      }
     },
     {
       "feature_type": -1,
@@ -56,7 +67,10 @@
       "plot_type": 1,
       "terrain_type": 2,
       "x": 47,
-      "y": 15
+      "y": 15,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -68,7 +82,10 @@
       "plot_type": 1,
       "terrain_type": 2,
       "x": 48,
-      "y": 15
+      "y": 15,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -79,7 +96,10 @@
       "plot_type": 1,
       "terrain_type": 2,
       "x": 49,
-      "y": 15
+      "y": 15,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -88,13 +108,18 @@
       "is_visible": true,
       "is_water": true,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 3,
       "resource_name": "Crab",
       "resource_quantity": 1,
       "resource_type": 32,
       "terrain_type": 5,
       "x": 50,
-      "y": 15
+      "y": 15,
+      "yields": {
+        "food": 2,
+        "gold": 1
+      }
     },
     {
       "feature_type": -1,
@@ -105,9 +130,13 @@
       "plot_type": 3,
       "terrain_type": 6,
       "x": 51,
-      "y": 15
+      "y": 15,
+      "yields": {
+        "food": 1
+      }
     },
     {
+      "feature_name": "Flood Plains",
       "feature_type": 4,
       "is_hills": false,
       "is_mountain": false,
@@ -117,7 +146,10 @@
       "plot_type": 2,
       "terrain_type": 2,
       "x": 48,
-      "y": 16
+      "y": 16,
+      "yields": {
+        "food": 2
+      }
     },
     {
       "feature_type": -1,
@@ -129,22 +161,32 @@
       "plot_type": 2,
       "terrain_type": 1,
       "x": 49,
-      "y": 16
+      "y": 16,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
+      "feature_name": "Forest",
       "feature_type": 5,
       "is_hills": false,
       "is_mountain": false,
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 2,
       "resource_name": "Deer",
       "resource_quantity": 1,
       "resource_type": 9,
       "terrain_type": 1,
       "x": 50,
-      "y": 16
+      "y": 16,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -153,13 +195,17 @@
       "is_visible": true,
       "is_water": true,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 3,
       "resource_name": "Fish",
       "resource_quantity": 1,
       "resource_type": 11,
       "terrain_type": 5,
       "x": 51,
-      "y": 16
+      "y": 16,
+      "yields": {
+        "food": 2
+      }
     },
     {
       "feature_type": -1,
@@ -173,7 +219,11 @@
       "resource_type": 32,
       "terrain_type": 5,
       "x": 52,
-      "y": 16
+      "y": 16,
+      "yields": {
+        "food": 2,
+        "gold": 1
+      }
     },
     {
       "feature_type": -1,
@@ -188,7 +238,11 @@
       "resource_type": 6,
       "terrain_type": 1,
       "x": 47,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -200,7 +254,11 @@
       "plot_type": 2,
       "terrain_type": 1,
       "x": 48,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -210,10 +268,15 @@
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 2,
       "terrain_type": 1,
       "x": 49,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -222,12 +285,17 @@
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 1,
       "route_pillaged": false,
       "route_type": 0,
       "terrain_type": 1,
       "x": 50,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "food": 2,
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -236,10 +304,14 @@
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 1,
       "terrain_type": 1,
       "x": 51,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -250,7 +322,11 @@
       "plot_type": 2,
       "terrain_type": 1,
       "x": 52,
-      "y": 17
+      "y": 17,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -261,7 +337,10 @@
       "plot_type": 1,
       "terrain_type": 0,
       "x": 47,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "production": 2
+      }
     },
     {
       "feature_type": -1,
@@ -273,9 +352,13 @@
       "plot_type": 2,
       "terrain_type": 0,
       "x": 48,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "food": 2
+      }
     },
     {
+      "feature_name": "Forest",
       "feature_type": 5,
       "is_hills": false,
       "is_mountain": false,
@@ -285,7 +368,11 @@
       "plot_type": 2,
       "terrain_type": 1,
       "x": 49,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -294,22 +381,33 @@
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 2,
       "terrain_type": 1,
       "x": 50,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
+      "feature_name": "Forest",
       "feature_type": 5,
       "is_hills": false,
       "is_mountain": false,
       "is_visible": true,
       "is_water": false,
       "owner_id": 0,
+      "owner_name": "France",
       "plot_type": 2,
       "terrain_type": 1,
       "x": 51,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -320,7 +418,11 @@
       "plot_type": 2,
       "terrain_type": 1,
       "x": 52,
-      "y": 18
+      "y": 18,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
     },
     {
       "feature_type": -1,
@@ -331,9 +433,11 @@
       "plot_type": 0,
       "terrain_type": 7,
       "x": 49,
-      "y": 19
+      "y": 19,
+      "yields": {}
     },
     {
+      "feature_name": "Marsh",
       "feature_type": 2,
       "is_hills": false,
       "is_mountain": false,
@@ -345,9 +449,14 @@
       "resource_type": 24,
       "terrain_type": 0,
       "x": 50,
-      "y": 19
+      "y": 19,
+      "yields": {
+        "food": 1,
+        "gold": 2
+      }
     },
     {
+      "feature_name": "Jungle",
       "feature_type": 1,
       "is_hills": true,
       "is_mountain": false,
@@ -356,9 +465,13 @@
       "plot_type": 1,
       "terrain_type": 1,
       "x": 51,
-      "y": 19
+      "y": 19,
+      "yields": {
+        "food": 2
+      }
     },
     {
+      "feature_name": "Jungle",
       "feature_type": 1,
       "is_hills": true,
       "is_mountain": false,
@@ -368,7 +481,10 @@
       "plot_type": 1,
       "terrain_type": 1,
       "x": 50,
-      "y": 20
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
     },
     {
       "feature_type": -1,
@@ -380,9 +496,13 @@
       "plot_type": 2,
       "terrain_type": 0,
       "x": 51,
-      "y": 20
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
     },
     {
+      "feature_name": "Jungle",
       "feature_type": 1,
       "is_hills": true,
       "is_mountain": false,
@@ -392,7 +512,10 @@
       "plot_type": 1,
       "terrain_type": 1,
       "x": 51,
-      "y": 21
+      "y": 21,
+      "yields": {
+        "food": 2
+      }
     }
   ],
   "turn": 12,

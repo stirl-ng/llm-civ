@@ -94,7 +94,7 @@ class GameServer:
             raise ToolError(str(e)) from e
         if reply.get("type") == "error":
             raise ToolError(f"{reply.get('code')}: {reply.get('message')}")
-        if reply.get("success") is False:
+        if reply.get("success") is False or isinstance(reply.get("error"), dict):  # some refusals carry only the error
             error = reply.get("error") or {}
             raise ToolError(f"{error.get('code')}: {error.get('message')}")
         return reply

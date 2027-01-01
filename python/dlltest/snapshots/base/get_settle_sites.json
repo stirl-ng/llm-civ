@@ -1,0 +1,14 @@
+{
+  "sites": [
+    {
+      "is_coastal": false,
+      "is_fresh_water": true,
+      "is_river": true,
+      "value": 28434,
+      "x": 47,
+      "y": 15
+    }
+  ],
+  "total": 1,
+  "type": "get_settle_sites_result"
+}

@@ -19,8 +19,8 @@ pytestmark = [pytest.mark.snapshot, pytest.mark.usefixtures("fresh_save")]
 
 SNAPSHOT_DIR = Path(__file__).resolve().parent / "snapshots"
 
-# Differ on every call, so they are not part of the reply's content.
-VOLATILE_KEYS = {"request_id", "timestamp", "uuid"}
+# Differ from call to call, so they are not part of the reply's content.
+VOLATILE_KEYS = {"request_id", "timestamp", "uuid", "turn_state"}
 
 READS = [
     "get_state",

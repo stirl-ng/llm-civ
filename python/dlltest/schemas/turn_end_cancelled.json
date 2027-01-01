@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "game_id": {
+      "type": "integer"
+    },
+    "player_id": {
+      "type": "integer"
+    },
+    "reason": {
+      "enum": [
+        "UNIT_NEEDS_ORDERS",
+        "UNIT_HAS_MOVES_AFTER_MOVE"
+      ],
+      "type": "string"
+    },
+    "turn": {
+      "type": "integer"
+    },
+    "type": {
+      "type": "string"
+    },
+    "unit_id": {
+      "type": "integer"
+    },
+    "unit_name": {
+      "type": "string"
+    },
+    "x": {
+      "type": "integer"
+    },
+    "y": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "game_id",
+    "player_id",
+    "reason",
+    "turn",
+    "type"
+  ],
+  "title": "turn_end_cancelled",
+  "type": "object"
+}

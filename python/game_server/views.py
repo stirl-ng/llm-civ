@@ -180,6 +180,16 @@ def decisions(r: Message) -> str:
     return "\n\n".join(parts) or "No special decisions wait for you."
 
 
+def offer(deal: Message, leader: Optional[int]) -> str:
+    """The two sides of a deal that an AI leader offers, and how to answer."""
+    items = deal.get("items", [])
+    sides = []
+    for who, theirs in (("They give", True), ("You give", False)):
+        given = [i.get("text") or json.dumps(i) for i in items if (i.get("from_player") == leader) is theirs]
+        sides.append(f"{who}: {clean(', '.join(given)) or 'nothing'}.")
+    return f"Deal offered. {' '.join(sides)} answer_trade_offer(ai_player_id={leader}, accept=...) answers it, this turn only."
+
+
 def event(m: Message) -> str:
     kind, turn = m["type"], m.get("turn")
     prefix = f"[turn {turn}] " if turn is not None else ""
@@ -190,9 +200,10 @@ def event(m: Message) -> str:
             text += f" (at {m['x']},{m['y']})"
         return prefix + text
     if kind == "diplomatic_message":
-        text = f"Player {m.get('player')} says: {clean(m.get('message', '')) or '(nothing)'}"
+        leader = f"{m['player_name']} (player {m.get('player')})" if m.get("player_name") else f"Player {m.get('player')}"
+        text = f"{leader} says: {clean(m.get('message', '')) or '(nothing)'}"
         if deal := m.get("deal"):
-            text += f" Deal on the table: {json.dumps(deal)}"
+            text += f" {offer(deal, m.get('player'))}"
         return prefix + text
     if kind == "tech_researched":
         return f"{prefix}Research finished: tech {m.get('tech')}"
