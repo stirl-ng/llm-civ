@@ -5,6 +5,8 @@ Each tool is defined once, here. Clients read the schemas from tools/list.
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import json
 import secrets
 import time
@@ -22,6 +24,9 @@ from .state import GameState, PlayerState
 # How often a waiting end_turn reports progress, so clients that reset their
 # tool timeout on progress keep waiting.
 PROGRESS_SECONDS = 15.0
+# Agents send several calls in one message, and some harnesses send those over
+# separate connections. The end of the turn lets the others arrive first.
+END_TURN_DELAY = 0.1
 
 INSTRUCTIONS = """\
 You are playing one civilization in a live game of Civilization V.
@@ -49,6 +54,7 @@ class GameServer:
         self.turn_wait = turn_wait
         self.stop_at_turn: Optional[int] = None  # the run ends here, before the game does
         self._turn_code = (-1, "")
+        self._calls = asyncio.Lock()
 
     @property
     def player_id(self) -> int:
@@ -80,6 +86,16 @@ class GameServer:
         if self._turn_code[0] != turn:
             self._turn_code = (turn, secrets.token_hex(2))
         return self._turn_code[1]
+
+    def in_order(self, fn, last: bool = False):
+        """Run one tool call at a time, in the order of arrival, as a person's clicks do."""
+        @functools.wraps(fn)
+        async def ordered(*args, **kwargs):
+            if last:
+                await asyncio.sleep(END_TURN_DELAY)
+            async with self._calls:  # first come, first served
+                return await fn(*args, **kwargs)
+        return ordered
 
     # --- Commands ----------------------------------------------------------
 
@@ -203,7 +219,8 @@ def build_mcp(game: GameServer) -> MCPServer:
     mcp = MCPServer("civ5", instructions=INSTRUCTIONS)
 
     def tool(fn):
-        return mcp.tool(structured_output=False)(fn)
+        last = fn.__name__ in ("end_turn", "force_end_turn")
+        return mcp.tool(structured_output=False)(game.in_order(fn, last))
 
     # --- Turn ---------------------------------------------------------------
 

@@ -165,6 +165,14 @@ def test_stops_at_the_turn_limit(monkeypatch, tmp_path, ports):
     assert "goodbye" in (tmp_path / "agent_001.jsonl").read_text()
 
 
+def test_agent_does_not_get_the_tools_left_out(monkeypatch, tmp_path, ports):
+    result = play(
+        monkeypatch, tmp_path, ports, FakeCiv(ports[0], 15), without=("end_turn",), tool_set="no-end", max_idle_sessions=0
+    )
+    assert (result["outcome"], result["turn"]) == ("failed", 12), "without end_turn the game cannot move on"
+    assert result["options"]["tool_set"] == "no-end"
+
+
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
     monkeypatch.setattr(driver, "WATCH_SECONDS", 0.01)
     result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], 15, broken=True), max_restarts=1)

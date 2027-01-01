@@ -39,7 +39,8 @@ class Options:
     save: Optional[str] = None  # file name of a modded save; None starts a new game
     new_game: NewGame = field(default_factory=NewGame)
     stop_at_turn: Optional[int] = None
-    tool_set: str = "all"  # only a label in the result so far
+    tool_set: str = "all"  # the name of this set of tools in the results
+    without: tuple[str, ...] = ()  # game tools that the agent does not get, to compare tool sets
     game_port: int = 8770
     mcp_port: int = 8771
     load_seconds: float = 420.0  # from the launch to hello
@@ -67,9 +68,12 @@ class Run:
     async def play(self) -> dict[str, Any]:
         """Play until the game is over, the turn limit, or a failure. Return the result."""
         options, state = self.options, self.game.state
+        mcp = build_mcp(self.game)
+        for tool in options.without:
+            mcp.remove_tool(tool)  # raises on a name that does not exist
         await self.game.bridge.start(port=options.game_port)
         server = asyncio.create_task(
-            build_mcp(self.game).run_streamable_http_async(
+            mcp.run_streamable_http_async(
                 host="127.0.0.1", port=options.mcp_port, session_idle_timeout=None
             )
         )

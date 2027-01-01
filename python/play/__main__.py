@@ -27,16 +27,21 @@ def main() -> int:
     parser.add_argument("--players", type=int, default=defaults.players)
     parser.add_argument("--city-states", type=int, default=defaults.city_states)
     parser.add_argument("--civ", help="civilization to play, such as CIVILIZATION_ROME (default: random)")
+    parser.add_argument("--without", nargs="+", default=[], metavar="TOOL", help="game tools the agent does not get")
+    parser.add_argument("--tool-set", help="name of this set of tools in the results, needed with --without")
     parser.add_argument("--install", type=Path, help="Civ V folder (default: found through Steam)")
     parser.add_argument("--game-port", type=int, default=8770)
     parser.add_argument("--mcp-port", type=int, default=8771)
     # Outside the repository: a harness also reads the instruction files of the folders above its own.
     parser.add_argument("--runs", type=Path, default=Path.home() / "llm-civ-runs", help="where results go")
     args = parser.parse_args()
+    if bool(args.without) != bool(args.tool_set):
+        parser.error("--without and --tool-set go together")
 
     options = Options(
         harness=args.harness, model=args.model, save=args.save, stop_at_turn=args.stop_at_turn,
         game_port=args.game_port, mcp_port=args.mcp_port,
+        tool_set=args.tool_set or "all", without=tuple(args.without),
         new_game=NewGame(
             args.world, args.speed, args.difficulty, args.players, args.city_states, args.civ
         ),
