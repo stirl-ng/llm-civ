@@ -270,11 +270,11 @@ def test_map_names_terrain_as_the_game_does(tmp_path):
             await settle()
             _, text = await call(client, "get_map", x=50, y=17, radius=6)
             for expected in (
-                "(50,17) distance 0: Plains, hills, road, owned by player 0 | your city Paris",
-                "(50,16) distance 1: Plains, Forest, Deer, owned by player 0 | your Worker (unit 1056)",
+                "(50,17) distance 0: Plains, hills, road, owned by France (player 0), 2 food+2 production | your city Paris",
+                "(50,16) distance 1: Plains, Forest, Deer, owned by France (player 0), 2 food+1 production | your Worker (unit 1056)",
                 "(48,16) distance 3: Desert, Flood Plains, river",
                 "(50,19) distance 2: Grassland, Marsh, Sugar",
-                "(51,16) distance 1: Coast, Fish, owned by player 0",
+                "(51,16) distance 1: Coast, Fish, owned by France (player 0), 2 food",
             ):
                 assert expected in text, f"{expected!r} not in:\n{text}"
     run(scenario())

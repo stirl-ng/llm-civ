@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from game_server import views
 from game_server.tests import screen_replies as replies
 from game_server.tests.test_game_server import call, playing, run, settle
 
@@ -156,3 +157,16 @@ def test_buying_needs_exactly_one_item(tmp_path):
                 assert not ok
             assert "city_purchase" not in [m["type"] for m in dll.received]
     run(scenario())
+
+
+def test_trade_offer_shows_both_sides_and_how_to_answer():
+    text = views.event({
+        "type": "diplomatic_message", "turn": 50, "player": 1, "player_name": "Polynesia", "message": "A deal?",
+        "deal": {"items": [
+            {"item_type": 0, "from_player": 1, "text": "30 gold"},
+            {"item_type": 11, "from_player": 0, "text": "embassy"},
+        ]},
+    })
+    assert "Polynesia (player 1) says: A deal?" in text
+    assert "They give: 30 gold. You give: embassy." in text
+    assert "answer_trade_offer(ai_player_id=1" in text
