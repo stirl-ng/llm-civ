@@ -215,11 +215,10 @@ REFUSED_ORDERS = [
     ("city_purchase", {"city_id": 999999, "yield": "gold", "unit_type": 0}, "INVALID_CITY"),
     ("city_purchase", {"city_id": "first", "yield": "wood", "unit_type": 0}, "INVALID_ARGUMENT"),
     ("city_purchase", {"city_id": "first", "yield": "gold", "unit_type": 99999}, "INVALID_ARGUMENT"),
-    ("city_buy_tile", {"city_id": "first", "x": 9999, "y": 9999}, "CANNOT_PURCHASE"),
+    ("city_buy_tile", {"city_id": "first", "x": 0, "y": 0}, "CANNOT_PURCHASE"),
     ("city_focus", {"city_id": "first", "action": "no_such_focus"}, "INVALID_ARGUMENT"),
-    ("city_ranged_attack", {"city_id": "first", "x": 9999, "y": 9999}, "CANNOT_ATTACK"),
+    ("city_ranged_attack", {"city_id": "first", "x": 0, "y": 0}, "CANNOT_ATTACK"),
     ("city_state_action", {"player_id": 0, "action": "gift_small"}, "INVALID_PLAYER_ID"),
-    ("city_state_action", {"player_id": 999, "action": "gift_small"}, "INVALID_PLAYER_ID"),
 ]
 
 
@@ -248,6 +247,7 @@ BAD_INPUT = [
     ("status player_id", {"type": "get_player_status", "player_id": 999}, "INVALID_PLAYER_ID"),
     ("cities player_id", {"type": "get_cities", "player_id": 999}, "INVALID_PLAYER_ID"),
     ("techs player_id", {"type": "get_available_techs", "player_id": 999}, "INVALID_PLAYER_ID"),
+    ("city-state player_id", {"type": "city_state_action", "player_id": 999, "action": "gift_small"}, "INVALID_PLAYER_ID"),
     ("ai_player_id", {"type": "trade_respond", "ai_player_id": 999, "accept": False}, "INVALID_PLAYER_ID"),
     ("tech_id", {"type": "choose_tech", "tech_id": 99999}, "INVALID_ARGUMENT"),
     ("policy_id", {"type": "adopt_policy", "policy_id": 99999}, "INVALID_ARGUMENT"),

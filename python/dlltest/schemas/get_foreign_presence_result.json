@@ -62,6 +62,9 @@
     "map_width": {
       "type": "integer"
     },
+    "map_wraps_x": {
+      "type": "boolean"
+    },
     "request_id": {
       "type": "string"
     },
@@ -130,6 +133,7 @@
   "required": [
     "cities",
     "map_width",
+    "map_wraps_x",
     "request_id",
     "type",
     "units"

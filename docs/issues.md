@@ -41,8 +41,14 @@ Notifications from AI moves (e.g. a worker killed) could reach the LLM one turn 
 
 ---
 
-## x/y coordinate correctness unverified across map types
-Tile coordinates passed to and from tools (e.g. `move_unit`, `get_map_view`) have not been verified to be consistent across all map types and sizes. A mismatch between Lua, C++, and Python coordinate conventions could cause units to move to wrong tiles or tool calls to fail silently. Needs a deliberate test across at least two map sizes before coordinate-sensitive features are trusted.
+## x/y coordinates: still to check in real games on two map sizes (STI-10)
+Found by comparing the C++ with the Python code, and fixed in v2:
+
+- A position off the map was wrapped around to another tile: on a map 80 wide, `move_unit` to x=130 went to x=50 and reported success. The DLL now rejects it.
+- Distances were always measured around the map, also on map types with edges. The DLL now says whether the map wraps (`map_wraps_x`).
+- Distances to the opposite side of a wrapping map could be one too long.
+
+Python's distances now match a walk over the grid for three sizes, with the neighbors of the C++ code. What is left is a run of `test_coordinates.py` in real games, on at least two map sizes (see `docs/testing.md`).
 
 ---
 

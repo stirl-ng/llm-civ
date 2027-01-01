@@ -68,6 +68,8 @@ These commands are in `PipeViews.cpp`. They are always for the active player, an
 | `get_victory_progress` | One entry for each victory that the game allows | |
 | `get_tech_tree` | All technologies: cost, requirements, and what each unlocks for this civilization | `choose_tech` |
 
+`get_foreign_presence` and `get_visible_tiles` also send `map_width` and `map_wraps_x`, which are needed to measure distances. `x`, `y`, `to` and `target` of any command must be on the map: another position gets the error `INVALID_ARGUMENT`.
+
 Values that end in `_times100` are hundredths, as in the other replies. A city's `strength` is in hundredths too.
 
 ## Changes from v1
