@@ -292,10 +292,10 @@ def test_every_read_tool_renders_recorded_replies(tmp_path):
                 ("get_research", {}, "Archery (tech 3, 5 turns)"),
                 ("get_policies", {}, "Open branches: Liberty (branch 1)"),
                 ("get_cities", {}, "Paris"),
-                ("get_city_production", {"city_id": 1025}, "order_type unit:\n- Settler (item 0, 9 turns)"),
+                ("get_city_production", {"city_id": 1025}, "order_type unit:\n- Settler (item 0, 9 turns): 71 production, 2 moves"),
                 ("get_units", {}, "Scout (unit 1049)"),
                 ("get_reachable_tiles", {"unit_id": 1002}, "(50,17): 1 moves left on arrival"),
-                ("get_build_options", {"unit_id": 1056}, "Construct a Farm (build_type 2)"),
+                ("get_build_options", {"unit_id": 1056}, "Construct a Farm (build_type 2, 5 turns, +1 food)"),
                 ("get_promotions", {"unit_id": 1049}, "Has: Ignores Terrain Cost"),
             ):
                 ok, text = await call(client, tool, **args)
