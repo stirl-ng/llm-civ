@@ -22,15 +22,24 @@ def current_turn(call) -> int:
 
 
 def wait_for_turn_start(dll: DllTransport, turn: int, timeout: float = AI_TURN_TIMEOUT) -> dict:
-    """Wait for the turn_start of `turn`, skipping older events still queued."""
+    """Wait for the turn_start of `turn`, skipping older events still queued.
+
+    Fails at once if the engine takes the end of the previous turn back
+    (turn_end_cancelled), instead of waiting out the timeout.
+    """
     deadline = time.monotonic() + timeout
     while True:
         remaining = deadline - time.monotonic()
         try:
-            event = dll.next_event(types=("turn_start",), timeout=max(remaining, 0.1))
+            event = dll.next_event(types=("turn_start", "turn_end_cancelled"), timeout=max(remaining, 0.1))
         except TransportError as e:
             raise AssertionError(f"no turn_start for turn {turn}: {e}") from e
-        if event.get("turn") == turn:
+        if event["type"] == "turn_end_cancelled" and event.get("turn") == turn - 1:
+            raise AssertionError(
+                f"the game took back the end of turn {turn - 1}: {event.get('reason')} "
+                f"(unit {event.get('unit_id')} {event.get('unit_name')})"
+            )
+        if event["type"] == "turn_start" and event.get("turn") == turn:
             return event
 
 
@@ -87,8 +96,26 @@ def test_end_turn_rejects_bad_turn_number(dll):
 
 
 @pytest.mark.smoke
+def test_turn_blockers_report_turn_state(call):
+    state = call("get_turn_blockers", "turn_blockers_result")["turn_state"]
+    # On the player's own turn, which has not been ended yet. ai_civs_processed is not checked:
+    # it is false until the first turn after a save is loaded.
+    assert state["turn_complete_sent"] is False, state
+    assert any(p["is_human"] for p in state["active_players"]), state
+
+
+@pytest.mark.smoke
 def test_turn_cycle(dll, call):
-    new_turn = force_end_turn(dll, call)
+    # STI-22: with two or more idle units the forced end of turn used to be taken back.
+    # On a fresh dlltest_base, `pytest dlltest/test_turns.py` ends turn 12 with three.
+    idle = [
+        u["id"] for u in call("get_units", "units_result")["units"]
+        if u["activity"] == "AWAKE" and u["moves_remaining"] > 0
+    ]
+    try:
+        new_turn = force_end_turn(dll, call)
+    except AssertionError as e:
+        raise AssertionError(f"{e} (idle units: {idle})") from None
     assert current_turn(call) == new_turn
     # The heartbeat keeps coming once the player's turn has started.
     beat = dll.next_event(types=("heartbeat",), timeout=HEARTBEAT_TIMEOUT)

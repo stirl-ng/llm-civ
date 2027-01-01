@@ -23,10 +23,11 @@ async def main(url, limit):
     async with Client(url) as client:
         text = (await client.call_tool("get_briefing", {})).content[0].text
         for _ in range(limit):
-            if "game is over" in text:
+            if "game is over" in text or "This run stops" in text:
+                print("goodbye")
                 return
-            turn = int(re.search(r"# Turn (\\d+)", text).group(1))
-            text = (await client.call_tool("end_turn", {"turn": turn})).content[0].text
+            turn, code = re.search(r'turn=(\\d+), code="(\\w+)"', text).groups()
+            text = (await client.call_tool("end_turn", {"turn": int(turn), "code": code})).content[0].text
 asyncio.run(main(sys.argv[1], int(sys.argv[2])))
 """
 
@@ -34,8 +35,9 @@ asyncio.run(main(sys.argv[1], int(sys.argv[2])))
 class FakeCiv:
     """Starts a FakeDll where Civ V would start. `crash_at` closes it on those turns, once each."""
 
-    def __init__(self, port: int, last_turn: int, crash_at: tuple[int, ...] = (), broken: bool = False):
+    def __init__(self, port: int, last_turn: int, crash_at: tuple[int, ...] = (), broken: bool = False, stuck_at: int = 0):
         self.port, self.last_turn, self.crash_at, self.broken = port, last_turn, list(crash_at), broken
+        self.stuck_at = stuck_at  # the turn that never starts, the first time
         self.starts: list[dict] = []
         self.up = False
         self.reached = 12
@@ -60,6 +62,10 @@ class FakeCiv:
         while True:
             turn = await ended.get() + 1
             self.reached = max(self.reached, turn)
+            if turn == self.stuck_at:
+                self.stuck_at = 0
+                self.dll = dll
+                return
             if turn in self.crash_at:
                 self.crash_at.remove(turn)
                 await dll.close()
@@ -75,6 +81,9 @@ class FakeCiv:
 
     async def stop(self):
         self.up = False
+        if dll := getattr(self, "dll", None):
+            self.dll = None
+            await dll.close()
 
     def startup_log(self):
         return ["automation script loaded", "FAILED: no such save"] if self.broken else []
@@ -134,6 +143,14 @@ def test_crashed_game_is_restarted_and_the_agent_plays_on(monkeypatch, tmp_path,
     assert len(civ.starts) == 2 and len(result["sessions"]) == 1
 
 
+def test_game_that_waits_for_a_click_is_restarted(monkeypatch, tmp_path, ports):
+    monkeypatch.setattr(driver, "WATCH_SECONDS", 0.05)
+    civ = FakeCiv(ports[0], last_turn=16, stuck_at=14)
+    result = play(monkeypatch, tmp_path, ports, civ, stuck_seconds=0.5)
+    assert result["outcome"] == "finished", result
+    assert [r["problem"] for r in result["restarts"]] == ["The next turn did not start"]
+
+
 def test_gives_up_on_an_agent_that_does_nothing(monkeypatch, tmp_path, ports):
     result = play(
         monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=15), turns_per_session=0, max_idle_sessions=1
@@ -144,6 +161,8 @@ def test_gives_up_on_an_agent_that_does_nothing(monkeypatch, tmp_path, ports):
 def test_stops_at_the_turn_limit(monkeypatch, tmp_path, ports):
     result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=99), stop_at_turn=14)
     assert (result["outcome"], result["reason"]) == ("stopped", "reached turn 14")
+    assert [s["exit_code"] for s in result["sessions"]] == [0], "the agent stops by itself, so its usage is logged"
+    assert "goodbye" in (tmp_path / "agent_001.jsonl").read_text()
 
 
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
