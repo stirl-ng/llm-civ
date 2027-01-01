@@ -51,6 +51,25 @@ The game asks a person for some choices in a popup, and the turn cannot end with
 
 Only a listed option is accepted. The kinds are `free_tech`, `steal_tech:<player>`, `free_great_person`, `maya_great_person`, `faith_great_person`, `archaeology`, `ideology`, `pantheon`, `reformation_belief`, `league_proposal` and `league_vote`. `found_religion` and `enhance_religion` need several beliefs, so their entries list the beliefs and name the command to use in `tool`.
 
+`select_pantheon` is the same as `choose_decision` with the kind `pantheon`. `found_religion` and `enhance_religion` work only while the decision is open, and only with beliefs from its list. The holy city is the city where the Great Prophet was used.
+
+## Views and orders
+
+These commands are in `PipeViews.cpp`. They are always for the active player, and they show only what that player can see. The reply type is the command with `_result`. An order answers `"success":true`, or `"success":false` with an `error`.
+
+| Read | Returns | Orders that belong to it |
+|---|---|---|
+| `get_foreign_presence` | Foreign units in sight, and foreign cities that the player has discovered. Only a city in sight has its population, strength and hit points | |
+| `get_unit_actions` `unit_id` | The buttons of the unit panel that work now: each has an `action` id, and a list of `targets` if it takes a tile | `unit_action` `unit_id`, `action`, `x`, `y`, `connection` |
+| `get_settle_sites` `limit` | Explored tiles where a city can be founded, with the game's own estimate (`getPlotFoundValue`), highest first | |
+| `get_city` `city_id` | Buildings, specialists, worked tiles, border growth, attack targets, what the city can buy, and tiles for sale | `city_purchase` `city_id`, `yield` (`gold` or `faith`), `unit_type` or `building_type`; `city_buy_tile`; `city_focus` `city_id`, `action`; `city_ranged_attack` |
+| `get_diplomacy` | Civilizations and city-states that the player has met, with relations, influence, quests and the `actions` possible now | `city_state_action` `player_id`, `action` |
+| `get_resources` | Luxury and strategic resources | |
+| `get_victory_progress` | One entry for each victory that the game allows | |
+| `get_tech_tree` | All technologies: cost, requirements, and what each unlocks for this civilization | `choose_tech` |
+
+Values that end in `_times100` are hundredths, as in the other replies. A city's `strength` is in hundredths too.
+
 ## Changes from v1
 
 - `session_id` is gone. A connection is one session, and `hello` starts it.
