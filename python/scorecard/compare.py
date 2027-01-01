@@ -22,6 +22,11 @@ class Row:
     def rating(self) -> Optional[float]:
         return mean(self.ratings) if self.ratings else None
 
+    def own(self, field: str, turn: int) -> Optional[float]:
+        """The mean of one of the player's own figures, over the runs that reached the turn."""
+        values = [getattr(s, field) for r in self.runs if (s := r.own(turn))]
+        return mean(values) if values else None
+
     def total(self, field: str) -> float:
         return sum(getattr(r, field) for r in self.runs)
 
@@ -39,10 +44,27 @@ class Comparison:
 
 def compare(runs: list[Run]) -> list[Comparison]:
     setups: dict[str, list[Run]] = {}
+    join_same_starts(runs)
     split_by_tools(runs)
     for run in runs:
         setups.setdefault(run.setup, []).append(run)
     return [_compare(setup, same) for setup, same in setups.items()]
+
+
+def join_same_starts(runs: list[Run]) -> None:
+    """Give runs that began on the same turn of the same map one setup.
+
+    A new game and its turn-0 save are the same start, although their options differ.
+    """
+    starts: dict[tuple[int, int], list[Run]] = {}
+    for run in runs:
+        if run.game_id is not None and run.first_turn is not None:
+            starts.setdefault((run.game_id, run.first_turn), []).append(run)
+    for same in starts.values():
+        # The settings of the new game say more than the name of a save.
+        setup = min((r.setup for r in same), key=lambda s: (s.startswith("save "), s))
+        for run in same:
+            run.setup = setup
 
 
 def split_by_tools(runs: list[Run]) -> None:

@@ -14,7 +14,7 @@ from scorecard.compare import compare, comparison_turn
 from scorecard.page import page
 from scorecard.rating import rate
 from scorecard.runs import Run, find_runs, read_run
-from scorecard.text import report
+from scorecard.text import checkpoints_table, report
 
 
 def snapshot(name):
@@ -131,12 +131,31 @@ def test_compares_within_a_setup_only(tmp_path):
     write_run(tmp_path / "strong", [*turn(1), *turn(2, strength=3)], model="good")
     write_run(tmp_path / "weak", [*turn(1), *turn(2, strength=0.3)], model="bad")
     write_run(tmp_path / "few", turn(1), model="good", tool_set="few")
-    write_run(tmp_path / "other", turn(1), model="good", save="b.Civ5Save")
+    write_run(tmp_path / "other", turn(9), model="good", save="b.Civ5Save")
     first, second = sorted(compare(find_runs([tmp_path])), key=lambda c: c.setup)
     assert first.turn == 1 and {row.group for row in first.rows} == {
         "good in claude", "bad in claude", "good in claude, few tools"
     }
     assert second.setup == "save b.Civ5Save"
+
+
+def test_a_new_game_and_its_first_save_compare_and_later_saves_do_not(tmp_path):
+    new = {"save": None, "new_game": {"world": "WORLDSIZE_DUEL", "speed": "GAMESPEED_QUICK", "difficulty": "HANDICAP_PRINCE"}}
+    write_run(tmp_path / "new", turn(0), **new)
+    write_run(tmp_path / "save", turn(0))
+    write_run(tmp_path / "later", turn(50), save="t50.Civ5Save")
+    by_size = sorted(compare(find_runs([tmp_path])), key=lambda c: len(c.rows[0].runs))
+    assert [len(c.rows[0].runs) for c in by_size] == [1, 2]
+    assert by_size[1].setup.startswith("duel map") and by_size[0].setup == "save t50.Civ5Save"
+
+
+def test_own_figures_come_from_the_last_turn_that_has_them(tmp_path):
+    own = [{"direction": "incoming", **snapshot(n)} for n in ("get_player_status", "get_cities")]
+    write_run(tmp_path / "a", [*turn(0), *own, *turn(1), *own, *turn(2)])
+    (comparison,) = compare(find_runs([tmp_path]))
+    row = comparison.rows[0]
+    assert (comparison.turn, row.own("science", 2), row.own("citizens", 2), row.own("cities", 2)) == (2, 5, 2, 1)
+    assert [r[0] for r in checkpoints_table(row.runs[0], 25)[1]] == ["0", "1", "2"]
 
 
 def test_runs_with_different_tools_get_their_own_rows(tmp_path):

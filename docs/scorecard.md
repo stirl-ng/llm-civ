@@ -21,6 +21,8 @@ The numbers come from the Demographics screen, which the driver logs for every c
 
 **The outcome is separate.** Winning does not raise the rating, because a strong civilization can lose to a science victory and a weak one can win a vote. Read both.
 
+**It is relative.** When the rival also does better, a better game can get the same rating. Read it next to science, citizens and cities, which are absolute. In the rating, science is the number of known techs, because the game log has no science per turn for rivals. Techs add up slowly, so a recent jump in science hardly shows.
+
 **Why not Civ's own score?** It counts wonders and land heavily and says nothing about rivals. It is used only for the final place.
 
 ## Comparing
@@ -29,12 +31,14 @@ The numbers come from the Demographics screen, which the driver logs for every c
 - When runs with the same tool set label had different game tools, the row also names the commit, so they are not averaged together. Only Claude Code lists its tools in the log.
 - All ratings in a table are read on the same turn: the latest one that more than half of each row's runs reached. Everybody starts near 50 and drifts apart, so ratings from different turns do not compare. A finished game keeps its last rating.
 - Runs that stopped before that turn are not rated. "Runs rated" shows how many were.
-- Fewer than 3 games in a row prove little. To take out the luck of the map, start every run from the same save.
+- Fewer than 3 games in a row prove little. To take out the luck of the map, start every run from the same turn-0 save. Runs that began on the same turn of the same map are always compared with each other, also when one of them was the new game that made the save.
 
 ## The other numbers
 
 | Column | Meaning |
 |---|---|
+| Science, citizens, cities | The player's own figures on the turn of the comparison, or the last turn before it that has them. Science is per turn. Rivals do not count here |
+| Turn ends refused | How many times per turn the game said that something had to be settled first |
 | Orders per turn, orders refused | Commands that change the game, and the share that the game did not accept |
 | Tokens per turn | Input (with cached) and output tokens. `~` marks a figure that is not exact, for example because a session was cut off before it reported |
 | Cost | At API prices, as the harness reports it. `>` means that at least one session did not report. Codex reports no cost |

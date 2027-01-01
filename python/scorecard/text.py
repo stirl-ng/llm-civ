@@ -51,7 +51,8 @@ def spread(row: Row) -> str:
 def comparison_table(comparison: Comparison) -> Table:
     header = [
         "Model and harness", f"Rating, turn {comparison.turn}", "Lowest to highest", "Runs rated", "Won", "Finished",
-        "Orders per turn", "Orders refused", "Tokens per turn", "Minutes per turn",
+        "Science", "Citizens", "Cities", "Orders per turn", "Orders refused", "Turn ends refused",
+        "Tokens per turn", "Minutes per turn",
     ]
     rows = []
     for row in comparison.rows:
@@ -63,7 +64,10 @@ def comparison_table(comparison: Comparison) -> Table:
         rows.append([
             row.group, number(row.rating), spread(row), f"{len(row.ratings)} of {len(row.runs)}",
             str(sum(r.outcome == WON for r in row.runs)), str(sum(r.over for r in row.runs)),
+            number(row.own("science", comparison.turn), 1), number(row.own("citizens", comparison.turn), 1),
+            number(row.own("cities", comparison.turn), 1),
             number(row.per_turn(row.total("orders")), 1), share(row.total("refused"), row.total("orders")),
+            number(row.per_turn(row.total("end_turns_refused")), 2),
             compact(row.per_turn(tokens) if tokens else None, exact), number(minutes / turns if turns else None, 1),
         ])
     return header, rows
@@ -82,14 +86,15 @@ def runs_table(runs: list[Run]) -> Table:
 
 
 def checkpoints_table(run: Run, every: int) -> Table:
-    """One row each `every` turns, and the last one. Ranks are among the civilizations in the game."""
+    """One row each `every` turns, the last one, and the last one with the player's own figures. Ranks are among the civilizations in the game."""
     header = [
         "Turn", "Rating", "Cities", "Citizens", "Science", "Culture", "Gold",
         *(f"{name} rank" for name in ("Population", "Production", "Science", "Land", "Gold", "Military")),
     ]
     wanted, due = [], None
+    last = [run.snapshots[-1], run.own(run.last_turn or 0)] if run.snapshots else []
     for s in run.snapshots:
-        if due is None or s.turn >= due or s is run.snapshots[-1]:
+        if due is None or s.turn >= due or any(s is x for x in last):
             wanted.append(s)
             due = (s.turn // every + 1) * every
     rows = []
@@ -106,7 +111,7 @@ def checkpoints_table(run: Run, every: int) -> Table:
 def caution(comparison: Comparison) -> Optional[str]:
     """What the numbers cannot show yet."""
     if len(comparison.rows) > 1 and any(len(row.ratings) < 3 for row in comparison.rows):
-        return "Some rows have fewer than 3 rated runs, so the luck of the map can explain the difference."
+        return "Some rows have fewer than 3 rated runs, so chance can explain the difference."
     return None
 
 

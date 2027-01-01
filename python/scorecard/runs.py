@@ -40,6 +40,7 @@ class Run:
     model: str = "unknown"
     tool_set: str = "all"
     setup: str = "unknown"  # the map, rivals and speed, or the save: only runs with the same setup compare
+    game_id: Optional[int] = None  # the seed of the map
     commit: Optional[str] = None
     version: str = ""  # set when runs of one group had different game tools, to keep them apart
     outcome: str = "no result"
@@ -81,6 +82,13 @@ class Run:
             return None
         return rated[-1]
 
+    def own(self, turn: int) -> Optional[Snapshot]:
+        """Like at(), for the player's own figures. The last turn often has none, because nobody played it."""
+        seen = [s for s in self.snapshots if s.turn <= turn and s.cities is not None and s.science is not None]
+        if not seen or not self.over and turn - seen[-1].turn > MAX_GAP:
+            return None
+        return seen[-1]
+
 
 def find_runs(paths: list[Path]) -> list[Run]:
     """Every run in the given folders. A path can be a run, a folder of runs, or a game log."""
@@ -110,6 +118,7 @@ def read_run(folder: Path, log: Optional[Path] = None) -> Run:
     run.harness = options.get("harness") or run.harness
     run.tool_set = options.get("tool_set") or run.tool_set
     run.setup = _setup(options)
+    run.game_id = result.get("game_id")
     run.commit = result.get("commit")
     run.hours = result.get("hours")
     run.restarts = len(result.get("restarts") or [])
