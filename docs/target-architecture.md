@@ -43,7 +43,7 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 | D5 | **Game Server** replaces the orchestrator. It is a **real MCP server**. Each tool is defined once, and clients get the schemas from `tools/list`. | Decided | The v1 "MCP" is a custom HTTP API. It needed the manual `_TOOLS` ↔ `schemas.py` sync. |
 | D6 | The Game Server keeps a **state model** that push events update. It can also send **on-demand reads** to the DLL to confirm ground truth. | Decided | See [Push, not poll](#push-not-poll). |
 | D7 | **Perception views** are designed as the human UI: top bar, city screen, map region, unit panel, diplomacy screen, "next action" list. `docs/information-gaps.md` is the spec. The ASCII map is removed. | Decided | The v1 ASCII map failed. The LLM could not see foreign units, gold, or happiness. |
-| D8 | **No custom agent runtime.** The agents are existing harnesses. **Pi** is the default. **Claude Code** and **Codex** are for comparison. All connect to the Game Server through MCP. | Decided | These harnesses already do the loop, context compaction, and model support. Pi has built-in MCP (pi.dev, 2026). |
+| D8 | **No custom agent runtime.** The agents are existing harnesses. **Pi** is the default. Models are compared with each other only in Pi, so that only the model changes (2027-01-01). **Claude Code** and **Codex** play as separate entries. All connect to the Game Server through MCP. | Decided | These harnesses already do the loop, context compaction, and model support. Pi has built-in MCP (pi.dev, 2026). |
 | D17 | **A player is one file**: harness, provider, model, effort, context limit, prompt, tool set (`python/play/players/`). Every result records all of them and the harness version. Runs that differ in any of them are different players. | Proposed | The harness and its settings change the play, not only the model. A [Civ V study](https://arxiv.org/html/2604.07733v1) measured one change of the agent setup as +75 Elo for one model and -99 for another. See [Harnesses](#harnesses). |
 | D9 | **The LLM plays like a human.** The harness and the Game Server never make choices for it: no automatic skip or fortify, no automatic promotions. Nothing is mandatory (strategy, recaps, notes). Influence comes only from the instruction text. | Decided | Agency is part of the project. Autopilot hides units from the LLM. See `MODEL_WELFARE.md`. |
 | D10 | **Turn delivery**: `end_turn` blocks until this player's next turn starts, then returns the next turn's briefing. It needs the code that only that turn's briefing shows, because agents send several `end_turn` calls in one message and would end turns they have not seen. One long harness session plays the whole game. | Proposed | This is push-based and needs no driver process. The harness does its own compaction. Risk: tool-call timeouts (see Open questions). |
@@ -99,7 +99,7 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 
 Two consequences:
 - **Same model, two harnesses** is a comparison of harnesses. **Same harness, two models** is a comparison of models, and only Pi can do that across providers.
-- Notes depend on the harness's file tools (D11). Notes tools in the Game Server would give every player the same memory. Proposed, not built.
+- Notes depend on the harness's file tools (D11). Models compared in Pi all have the same ones, so the Game Server needs no notes tools.
 
 Codex reads the personal `AGENTS.md` in its home folder and cannot be told not to, so a run stops with an error when there is one.
 
