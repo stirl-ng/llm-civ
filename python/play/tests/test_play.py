@@ -52,6 +52,7 @@ class FakeCiv:
     async def _play(self):
         dll = FakeDll(self.port, turn=self.reached - 1 if len(self.starts) > 1 else 12)
         dll.auto_next_turn = False
+        dll.game_start = {"civilization": "French Empire", "leader": "Napoleon", "uniques": ["Musketeer"]}
         ended = asyncio.Queue()
 
         def end(request):
@@ -129,6 +130,8 @@ def test_plays_until_the_game_is_over(monkeypatch, tmp_path, ports):
     log = [json.loads(line) for line in (tmp_path / f"game_{GAME_ID}.jsonl").read_text().splitlines()]
     assert sum(m["type"] == "demographics_result" for m in log) == 9  # turns 12 to 20
     assert result["commit"]
+    text = (tmp_path / "workspace" / harness.PROMPT_FILE).read_text()
+    assert text.startswith(harness.INSTRUCTIONS) and "You are Napoleon, leader of the French Empire." in text
 
 
 def test_agent_that_stops_is_started_again(monkeypatch, tmp_path, ports):

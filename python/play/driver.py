@@ -181,8 +181,10 @@ class Run:
         options, state = self.options, self.game.state
         workspace = self.folder / "workspace"
         url = f"http://127.0.0.1:{options.mcp_port}/mcp"
+        while not (state.connected and state.default_player is not None):
+            await state.wait_change(60)
         # Longer than end_turn waits, so that the harness never cuts a call off.
-        harness = harnesses.prepare(options.player, workspace, url, options.turn_wait + 300)
+        harness = harnesses.prepare(options.player, workspace, url, options.turn_wait + 300, await self.game.about())
         idle, resume = 0, False
         while True:
             if self.game.over():
