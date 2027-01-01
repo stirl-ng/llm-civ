@@ -5,6 +5,7 @@ Each tool is defined once, here. Clients read the schemas from tools/list.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import json
 import secrets
@@ -24,6 +25,9 @@ from .state import GameState, PlayerState
 # How often a waiting end_turn reports progress, so clients that reset their
 # tool timeout on progress keep waiting.
 PROGRESS_SECONDS = 15.0
+# Agents send several calls in one message, and some harnesses send those over
+# separate connections. The end of the turn lets the others arrive first.
+END_TURN_DELAY = 0.1
 
 # For any MCP client. The launcher gives its players fuller instructions (play/harness.py), so this stays short.
 INSTRUCTIONS = "These tools play one civilization in a live game of Civilization V. get_briefing shows the current turn."
@@ -52,6 +56,7 @@ class GameServer:
         self._turn_code = (-1, "")
         self.memory = Memory()
         self._max_turns: dict[Optional[int], int] = {}  # by game
+        self._calls = asyncio.Lock()
 
     @property
     def player_id(self) -> int:
@@ -83,6 +88,16 @@ class GameServer:
         if self._turn_code[0] != turn:
             self._turn_code = (turn, secrets.token_hex(2))
         return self._turn_code[1]
+
+    def in_order(self, fn, last: bool = False):
+        """Run one tool call at a time, in the order of arrival, as a person's clicks do."""
+        @functools.wraps(fn)
+        async def ordered(*args, **kwargs):
+            if last:
+                await asyncio.sleep(END_TURN_DELAY)
+            async with self._calls:  # first come, first served
+                return await fn(*args, **kwargs)
+        return ordered
 
     # --- Commands ----------------------------------------------------------
 
@@ -320,7 +335,9 @@ def build_mcp(game: GameServer) -> MCPServer:
                 game.log.write("tool", {
                     "type": "tool_call", "tool": fn.__name__, "ok": ok, "seconds": round(time.monotonic() - start, 3),
                 })
-        return mcp.tool(structured_output=False)(timed)
+        # Around the timing, so that waiting in line does not count as server time.
+        last = fn.__name__ in ("end_turn", "force_end_turn")
+        return mcp.tool(structured_output=False)(game.in_order(timed, last))
 
     # --- Turn ---------------------------------------------------------------
 
