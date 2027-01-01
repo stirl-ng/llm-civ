@@ -42,8 +42,8 @@ class Player:
             return "codex needs base_url for a provider other than openai"
         if self.harness != "codex" and (self.base_url or self.key_env):
             return "base_url and key_env are for codex. Pi reads other providers from its models.json"
-        if self.harness == "pi" and self.provider and not self.model:
-            return "pi needs a model with a provider"
+        if self.harness == "pi" and not (self.provider and self.model):
+            return "pi needs a provider and a model. Its own default can be anything"
         if self.harness == "pi" and self.context and (self.model_window or 0) <= self.context:
             return "pi needs model_window, larger than context"
         return None
