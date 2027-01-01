@@ -12,7 +12,7 @@ from mcp import Client
 
 from game_server import views
 from game_server.server import GameServer, build_mcp
-from game_server.tests.fake_dll import GAME_ID, FakeDll
+from game_server.tests.fake_dll import GAME_ID, SNAPSHOTS, FakeDll
 
 
 @asynccontextmanager
@@ -34,7 +34,7 @@ async def call(client: Client, tool: str, **args) -> tuple[bool, str]:
 
 async def settle() -> None:
     """Let messages in flight arrive."""
-    await asyncio.sleep(0.05)
+    await asyncio.sleep(0.2)
 
 
 def run(coro) -> None:
@@ -89,6 +89,27 @@ def test_a_turn_cannot_end_before_the_agent_saw_it(tmp_path):
                 ok, text = await call(client, tool, turn=13, code=code)
                 assert not ok and "Turn 13 was not ended" in text, text
             assert dll.turn == 13
+    run(scenario())
+
+
+def test_calls_sent_together_run_in_order(tmp_path):
+    async def scenario():
+        async with playing(tmp_path) as (game, dll, client):
+            await dll.connect()
+            await settle()
+            # As in a real game: the move first looks the unit up, so the end of the turn overtook it.
+            unit = json.loads((SNAPSHOTS / "get_units.json").read_text())["units"][0]
+            for first, second in (("move", "end"), ("end", "move")):
+                dll.received.clear()
+                turn = dll.turn
+                calls = {
+                    "move": lambda: call(client, "move_unit", unit_id=unit["id"], x=unit["x"], y=unit["y"]),
+                    "end": lambda: call(client, "end_turn", turn=turn, code=game.turn_code(turn)),
+                }
+                results = await asyncio.gather(calls[first](), calls[second]())
+                assert all(ok for ok, _ in results), results
+                sent = [m["type"] for m in dll.received]
+                assert sent.index("move_unit") < sent.index("end_turn"), sent
     run(scenario())
 
 
