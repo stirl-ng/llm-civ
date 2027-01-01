@@ -41,18 +41,7 @@ Notifications from AI moves (e.g. a worker killed) could reach the LLM one turn 
 
 ---
 
-## x/y coordinates: still to check in real games on two map sizes (STI-10)
-Found by comparing the C++ with the Python code, and fixed in v2:
-
-- A position off the map was wrapped around to another tile: on a map 80 wide, `move_unit` to x=130 went to x=50 and reported success. The DLL now rejects it.
-- Distances were always measured around the map, also on map types with edges. The DLL now says whether the map wraps (`map_wraps_x`).
-- Distances to the opposite side of a wrapping map could be one too long.
-
-Python's distances now match a walk over the grid for three sizes, with the neighbors of the C++ code. What is left is a run of `test_coordinates.py` in real games, on at least two map sizes (see `docs/testing.md`).
-
----
-
-## Per-tile yields missing from get_map_view (v1; done in v2, not yet run in a game)
+## Per-tile yields missing from get_map_view (v1; done in v2)
 `get_visible_tiles` (C++) does not emit yield data per tile. `get_map_view` therefore cannot include `yields: {food, production, gold, ...}` in the `tiles` JSON it returns. To fix: extend the `get_visible_tiles` handler in `CvGame.cpp` to compute and emit yields for each plot (using `pPlot->calculateYield()` or similar), then surface them in the `tiles` array in `mcp_server._get_map_view`.
 
 ---

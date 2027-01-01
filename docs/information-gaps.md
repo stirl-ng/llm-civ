@@ -15,7 +15,7 @@ Audited 2026-09-30 against `CvGame.cpp::HandlePipeCommand`, `mcp_server._TOOLS` 
 
 ## Status in v2
 
-Everything below marked `no` in the DLL column now has a command and a tool in the v2 Game Server, except the rows listed here as open. Commands: [`protocol-v2.md`](protocol-v2.md#views-and-orders). **The DLL side has not run in a real game yet.** The tables below stay as the v1 audit.
+Everything below marked `no` in the DLL column now has a command and a tool in the v2 Game Server, except the rows listed here as open. Commands: [`protocol-v2.md`](protocol-v2.md#views-and-orders). The DLL tests (`python/dlltest/`) pass on a real game. The tables below stay as the v1 audit.
 
 | Gap | v2 tool |
 |---|---|
