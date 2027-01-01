@@ -41,6 +41,7 @@ class Run:
     tool_set: str = "all"
     setup: str = "unknown"  # the map, rivals and speed, or the save: only runs with the same setup compare
     commit: Optional[str] = None
+    version: str = ""  # set when runs of one group had different game tools, to keep them apart
     outcome: str = "no result"
     reason: str = ""
     victory: Optional[str] = None
@@ -61,7 +62,9 @@ class Run:
     def group(self) -> str:
         """What is compared: the harness with its model, and the tools it had."""
         name = f"{self.model} in {self.harness}"
-        return name if self.tool_set == "all" else f"{name}, {self.tool_set} tools"
+        if self.tool_set != "all":
+            name += f", {self.tool_set} tools"
+        return f"{name}, {self.version}" if self.version else name
 
     @property
     def over(self) -> bool:

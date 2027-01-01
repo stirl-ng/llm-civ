@@ -26,6 +26,7 @@ The numbers come from the Demographics screen, which the driver logs for every c
 ## Comparing
 
 - A row is one model in one harness with one tool set. Rows are compared only within the same setup: the same save, or the same map size, speed, difficulty and number of players.
+- When runs with the same tool set label had different game tools, the row also names the commit, so they are not averaged together. Only Claude Code lists its tools in the log.
 - All ratings in a table are read on the same turn: the latest one that more than half of each row's runs reached. Everybody starts near 50 and drifts apart, so ratings from different turns do not compare. A finished game keeps its last rating.
 - Runs that stopped before that turn are not rated. "Runs rated" shows how many were.
 - Fewer than 3 games in a row prove little. To take out the luck of the map, start every run from the same save.

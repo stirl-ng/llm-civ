@@ -139,6 +139,18 @@ def test_compares_within_a_setup_only(tmp_path):
     assert second.setup == "save b.Civ5Save"
 
 
+def test_runs_with_different_tools_get_their_own_rows(tmp_path):
+    def init(*tools):
+        return [{"type": "system", "subtype": "init", "model": "m", "tools": ["Read", *tools]}]
+
+    for name, commit, tools in (("a", "old", ["mcp__civ5__x"]), ("b", "new", ["mcp__civ5__x", "mcp__civ5__y"])):
+        folder = write_run(tmp_path / name, turn(1), agent=init(*tools))
+        result = json.loads((folder / "result.json").read_text())
+        (folder / "result.json").write_text(json.dumps({**result, "commit": commit}))
+    (comparison,) = compare(find_runs([tmp_path]))
+    assert {row.group for row in comparison.rows} == {"m in claude, version old", "m in claude, version new"}
+
+
 def test_claude_usage_with_a_session_that_was_cut_off(tmp_path):
     usage = {"input_tokens": 1, "cache_read_input_tokens": 9, "output_tokens": 5}
     call = {"type": "assistant", "message": {"id": "a", "usage": usage, "content": [{"type": "tool_use"}]}}

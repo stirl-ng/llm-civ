@@ -39,9 +39,25 @@ class Comparison:
 
 def compare(runs: list[Run]) -> list[Comparison]:
     setups: dict[str, list[Run]] = {}
+    split_by_tools(runs)
     for run in runs:
         setups.setdefault(run.setup, []).append(run)
     return [_compare(setup, same) for setup, same in setups.items()]
+
+
+def split_by_tools(runs: list[Run]) -> None:
+    """Name the code version in the rows of a group whose runs had different game tools.
+
+    The tool set is a label that somebody has to set. The harness's own list of tools shows when it is out of date.
+    """
+    groups: dict[str, list[Run]] = {}
+    for run in runs:
+        groups.setdefault(run.group, []).append(run)
+    for group in groups.values():
+        offered = {frozenset(t for t in r.usage.tools if t.startswith("mcp__")) for r in group}
+        if len(offered - {frozenset()}) > 1:
+            for run in group:
+                run.version = f"version {run.commit or 'unknown'}"
 
 
 def _compare(setup: str, runs: list[Run]) -> Comparison:
