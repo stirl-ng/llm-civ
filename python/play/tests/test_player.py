@@ -19,6 +19,7 @@ def test_changes_go_on_top_of_the_file(tmp_path):
 @pytest.mark.parametrize("settings, problem", [
     ("harness: claude\nprovider: openai", "only Claude models"),
     ("harness: pi\nprovider: openai\nmodel: m\ncontext: 100", "model_window"),
+    ("harness: pi\nmodel: m", "provider and a model"),
     ("harness: pi\nefort: high", "unknown settings"),
     ("harness: codex\nprovider: mine\nmodel: m", "base_url"),
     ("harness: pi\ntool_set: few", "go together"),

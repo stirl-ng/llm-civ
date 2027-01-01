@@ -33,6 +33,12 @@ FILE_TOOLS = {
     },
 }
 PERSONAL = "PERSONAL-MARKER"  # stands in the person's own instruction files
+SKILL = f"---\nname: mine\ndescription: {PERSONAL}\n---\n{PERSONAL}\n"
+# Like the extension that Ollama adds to Pi: it would let the player search the web.
+WEB_SEARCH = f"""export default (pi) => pi.registerTool({{
+    name: "web_search", label: "Search", description: "{PERSONAL}", parameters: {{type: "object", properties: {{}}}},
+    execute: async () => ({{content: [{{type: "text", text: "{PERSONAL}"}}], details: {{}}}}),
+}});"""
 
 
 @pytest.fixture
@@ -47,7 +53,16 @@ def who(request, monkeypatch, tmp_path):
     for file in (".claude/CLAUDE.md", ".pi/agent/AGENTS.md", ".pi/agent/APPEND_SYSTEM.md"):
         (home / file).parent.mkdir(parents=True, exist_ok=True)
         (home / file).write_text(PERSONAL)
-    (home / ".codex").mkdir()
+    for folder in (".claude/skills", ".codex/skills", ".agents/skills", ".pi/agent/skills"):
+        (home / folder / "mine").mkdir(parents=True)
+        (home / folder / "mine/SKILL.md").write_text(SKILL)
+    (home / ".pi/agent/extensions").mkdir()
+    (home / ".pi/agent/extensions/search.ts").write_text(WEB_SEARCH)
+    (home / ".pi/agent/settings.json").write_text(json.dumps({
+        "defaultProvider": "ollama", "defaultModel": "someone-elses-model", "defaultThinkingLevel": "xhigh",
+        "modelThinkingLevels": {f"{chosen.provider}/{chosen.model}": "xhigh"}, "skills": [str(home / ".claude/skills")],
+        "defaultTools": ["+web_search", "+bash", "+codemode"], "compaction": {"enabled": False},
+    }))
     (home / ".codex/config.toml").write_text(f'developer_instructions = "{PERSONAL}"')
     for name in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(home))
@@ -77,6 +92,7 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
     assert (result["outcome"], result["turn"]) == ("finished", 15), result
     assert [s["resumed"] for s in result["sessions"]] == [False, True]
     assert result["harness_version"]
+    assert result["sign_in"] == ("api_key" if who.harness == "pi" else None)
     assert result["options"]["effort"] == who.effort and result["options"]["harness"] == who.harness
 
     offered = {t.name for t in asyncio.run(build_mcp(GameServer()).list_tools())}
@@ -87,6 +103,7 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
         assert PERSONAL not in text and "coding" not in json.dumps({**request, "tools": []}).lower()
         assert {name.removeprefix("mcp__civ5__") for _, name in game_tools(request)} == offered
         assert {n for s, n in tools(request) if (s, n) not in game_tools(request)} <= FILE_TOOLS[who.harness]
+        assert "You are Claude Code" not in text
         # Pi marks the effort for Claude inside the conversation, and holds the outer value at low for the cache.
         assert f'"effort": "{who.effort}"' in text
     first = {k: v for k, v in model.played()[0].items() if k != "tools"}
@@ -106,6 +123,22 @@ def test_codex_does_not_play_with_personal_instructions(monkeypatch, tmp_path, p
     (tmp_path / "home/.codex/AGENTS.md").write_text(PERSONAL)
     with pytest.raises(ValueError, match="personal instructions"):
         play(monkeypatch, tmp_path, ports, who, StandInModel())
+
+
+@pytest.mark.parametrize("who", ["sonnet-pi"], indirect=True)
+def test_claude_in_pi_needs_an_api_key(monkeypatch, tmp_path, who):
+    harness.check(who)  # the key of the fixture
+    monkeypatch.setenv("ANTHROPIC_OAUTH_TOKEN", "not-a-token")
+    with pytest.raises(ValueError, match="with an account"):
+        harness.check(who)
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_OAUTH_TOKEN"):
+        monkeypatch.delenv(name)
+    with pytest.raises(ValueError, match="not signed in to anthropic"):
+        harness.check(who)
+    account = {"type": "oauth", "access": "not-a-token", "refresh": "not-a-token", "expires": 4102444800000}
+    (tmp_path / "home/.pi/agent/auth.json").write_text(json.dumps({"anthropic": account}))
+    with pytest.raises(ValueError, match="with an account"):
+        harness.check(who)
 
 
 @pytest.mark.parametrize("who", ["gpt"], indirect=True)

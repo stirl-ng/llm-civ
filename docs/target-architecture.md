@@ -92,7 +92,7 @@ Status: **Decided** = agreed; do not reopen without the user. **Proposed** = the
 | | Claude Code 2.1.358 | Codex 0.180.0 | Pi 1.12.0 |
 |---|---|---|---|
 | Models | Claude | OpenAI, or an address that speaks the Responses API | Most providers, and local ones |
-| Plan sign-in | Claude | ChatGPT | ChatGPT and others; its docs list none for Claude |
+| Plan sign-in | Claude | ChatGPT | ChatGPT and others. Claude needs an API key: with a Claude account Pi adds "You are Claude Code" to the prompt, and the launcher refuses it |
 | Game tools | Direct | Older GPT models: direct. GPT-6: called from JavaScript that the model writes, and Codex has no switch for this that we found | Direct |
 | Notes | File tools | Shell and patch tool | File tools |
 | What stays of its own | One line on who it is, and the folder, date and system | The sandbox rules, extra tools | The model name and the folder |

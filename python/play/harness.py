@@ -192,6 +192,8 @@ HARNESSES = {
 
 def check(player: Player) -> None:
     """Find what would spoil the run, before the game starts."""
+    if player.harness == "pi":
+        _check_pi(player)
     if player.harness != "codex":
         return
     known = subprocess.run(resolve(["codex", "exec", "--help"]), capture_output=True, text=True, timeout=30)
@@ -206,6 +208,36 @@ def check(player: Player) -> None:
                 f"Codex would play with the personal instructions in {home / name}, and it has no switch for that. "
                 "Set CODEX_HOME to another folder, run `codex login` once, and start again"
             )
+
+
+def _pi_sign_in(player: Player) -> dict[str, str]:
+    """Whether and how Pi is signed in to the provider, without the credential."""
+    command = resolve(["pi", "auth", "check", "--provider", player.provider, "--json", "--no-refresh"])
+    done = subprocess.run(command, capture_output=True, text=True, timeout=30)
+    try:
+        return json.loads(done.stdout)
+    except json.JSONDecodeError:
+        raise ValueError(f"Pi did not say how it is signed in: {done.stderr.strip()}") from None
+
+
+def _check_pi(player: Player) -> None:
+    found = _pi_sign_in(player)
+    if found.get("status") != "ready":
+        raise ValueError(f"Pi is not signed in to {player.provider}. Run `pi auth login {player.provider} --api-key`")
+    # Signed in with a Claude account, Pi tells the model that it is Claude Code. And a Claude plan is for
+    # Anthropic's own apps: https://code.claude.com/docs/en/legal-and-compliance
+    # Pi calls an account token from the environment an api_key too.
+    token = "ANTHROPIC_OAUTH_TOKEN" in os.environ or "sk-ant-oat" in os.environ.get("ANTHROPIC_API_KEY", "")
+    if player.provider == "anthropic" and (token or found.get("authType") != "api_key"):
+        raise ValueError(
+            "Pi is signed in to Claude with an account, not with an API key. Run `pi auth login anthropic --api-key`, "
+            "and unset ANTHROPIC_OAUTH_TOKEN if it is set"
+        )
+
+
+def sign_in(player: Player) -> Optional[str]:
+    """"api_key" or "oauth", for the results. Only Pi says it."""
+    return _pi_sign_in(player).get("authType") if player.harness == "pi" else None
 
 
 def prepare(player: Player, workspace: Path, url: str, wait: float, about: str = "") -> Harness:

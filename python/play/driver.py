@@ -63,6 +63,7 @@ class Run:
         self.restarts: list[dict[str, Any]] = []
         harnesses.check(options.player)
         self.harness_version = harnesses.version(options.player.harness)
+        self.sign_in = harnesses.sign_in(options.player)
         self.turn = -1  # the highest turn reached
 
     async def play(self) -> dict[str, Any]:
@@ -247,6 +248,7 @@ class Run:
             "game_over": state.game_over,
             "options": {**options, **player, "player": player["name"]},
             "harness_version": self.harness_version,
+            "sign_in": self.sign_in,
             "sessions": self.sessions,
             "restarts": self.restarts,
         }
