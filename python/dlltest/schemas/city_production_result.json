@@ -53,7 +53,10 @@
         "order_type",
         "turns_remaining"
       ],
-      "type": "object"
+      "type": [
+        "null",
+        "object"
+      ]
     },
     "maintainable_processes": {
       "type": "array"
