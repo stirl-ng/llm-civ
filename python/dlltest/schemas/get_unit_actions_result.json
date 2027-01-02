@@ -93,6 +93,15 @@
     },
     "unit_name": {
       "type": "string"
+    },
+    "upgrade_blocked": {
+      "type": "string"
+    },
+    "upgrade_cost": {
+      "type": "integer"
+    },
+    "upgrade_to": {
+      "type": "string"
     }
   },
   "required": [
