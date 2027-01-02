@@ -52,9 +52,24 @@ def test_a_switch_is_not_a_finish_and_a_finish_is_not_a_switch():
         *turn(4, None), *make(GRANARY),  # the warrior is done
         *turn(5, GRANARY, 0), *make(WARRIOR),  # nothing was in it yet
     ])
-    assert [t.switched for t in turns] == [[], ["Granary"], [], [], []]
+    assert [[s.name for s in t.switched] for t in turns] == [[], ["Granary"], [], [], []]
     assert [t.finished for t in turns] == [[], [], [], ["Warrior"], []]
-    assert (turns[1].lost, turns[3].idle_cities) == (10, 1)
+    assert turns[1].switched[0].left == 0  # the city went back to it on turn 4
+    assert turns[3].idle_cities == 1
+
+
+def test_production_left_behind_counts_once():
+    turns = read_turns([*turn(1), *make(WARRIOR), *make(GRANARY), *turn(2, GRANARY, 15), *make(WARRIOR), *turn(3, WARRIOR)])
+    assert activity(turns)[0].left == 15 and activity(turns)[0].switched == 2
+
+
+def test_cities_count_on_the_turn_they_were_founded_and_the_unplayed_last_turn_does_not_count():
+    turns = read_turns([
+        *turn(0, cities=0, units=[unit(1, 0), unit(7, 3, "Settler")]), *order("unit_found_city", unit_id=7),
+        *order("unit_delete", unit_id=1), *turn(1), incoming("turn_start", player_id=0, turn=2),
+    ])
+    assert [(t.number, t.founded) for t in turns] == [(0, 1), (1, 0)]
+    assert turns[0].disbanded == ["Warrior"]
 
 
 def test_units_and_workers_that_stand_still():

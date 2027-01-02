@@ -50,7 +50,7 @@ The numbers come from the Demographics screen, which the driver logs for every c
 `python -m scorecard.checkup RUN...` says whether a test run is healthy and where the play drops off. It is not the rating. It needs only the game log, no game and no LLM.
 
 - **Benchmarks.** What a run should have by turns 25, 40, 50, 75 and 100 on quick speed: cities, citizens, workers, production, science, and finished units and buildings. Slower speeds stretch the turns. The numbers are floors, in `python/scorecard/benchmarks.py`. Science and citizens start from what good players report, at about half or less. The others are judgement.
-- **Activity in steps of 10 turns.** Orders that do something (without skip, sleep, fortify, alert and heal), finished items, production switched before it was finished, new cities, tiles reached for the first time, and the share of units that stand still. A drop-off is two steps in a row below half of the earlier level.
+- **Activity in steps of 10 turns.** Orders that do something (without skip, sleep, fortify, alert and heal), finished items, production switched before it was finished, new cities, tiles reached for the first time, and the share of units that stand still. A drop-off is two steps that together are below half of the earlier level. It also lists the units that the player disbanded.
 - **Stopping early.** `falls_short(log, speed)` in `checkup.py` returns a reason when a run misses 4 of the 6 benchmarks at the last check it reached, from turn 40 on. Nothing calls it yet.
 
 ## Limits

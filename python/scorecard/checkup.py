@@ -41,6 +41,14 @@ class Making:
 
 
 @dataclass
+class Switch:
+    """An item that was dropped before it was finished. Its progress is kept until the city goes back to it."""
+
+    name: str
+    left: int  # the production in it, 0 once the city went back to it
+
+
+@dataclass
 class Turn:
     number: int
     cities: Optional[list[Message]] = None  # as they were when the turn started, like the units
@@ -50,8 +58,9 @@ class Turn:
     rivals: list[Message] = field(default_factory=list)
     orders: list[str] = field(default_factory=list)  # the ones that the game accepted
     attackers: set[int] = field(default_factory=set)
-    switched: list[str] = field(default_factory=list)  # dropped before it was finished
-    lost: int = 0  # the production that was already in those
+    switched: list[Switch] = field(default_factory=list)
+    founded: int = 0  # cities
+    disbanded: list[str] = field(default_factory=list)
     finished: list[str] = field(default_factory=list)
     idle_cities: int = 0
     tiles_seen: Optional[int] = None
@@ -67,7 +76,7 @@ class Row:
     empty_turns: int
     finished: int
     switched: int
-    lost: int
+    left: int  # production in items that were never gone back to
     new_cities: int
     new_tiles: int  # where a unit stood for the first time
     idle_units: Optional[float]  # share of the military units' turns without a move or an attack
@@ -78,6 +87,7 @@ class Row:
 def read_turns(entries: Iterable[Message], player_id: Optional[int] = None) -> list[Turn]:
     turns: dict[int, Turn] = {}
     making: dict[int, Optional[Making]] = {}
+    dropped: dict[tuple[int, str, Optional[int]], Switch] = {}
     asked: dict[str, Message] = {}
     turn: Optional[Turn] = None
     for entry in entries:
@@ -111,8 +121,26 @@ def read_turns(entries: Iterable[Message], player_id: Optional[int] = None) -> l
             turn.tiles_seen = len(entry["tiles"])
         request = asked.pop(str(entry.get("request_id")), None)
         if request and kind != "error" and entry.get("success") is not False:
-            _take_order(turn, request, making)
-    return [turns[n] for n in sorted(turns)]
+            _take_order(turn, request, making, dropped)
+    played = [turns[n] for n in sorted(turns)]
+    # A run that stops at a turn limit stops before the agent sees that turn.
+    if played and played[-1].cities is None and not played[-1].orders:
+        played.pop()
+    _count_founded(played)
+    return played
+
+
+def _count_founded(turns: list[Turn]) -> None:
+    """A city shows first in the list of the next turn, so the turn of the order to settle counts."""
+    known = 0
+    for before, turn in zip([None, *turns], turns):
+        if turn.cities is None:
+            continue
+        new = len(turn.cities) - known
+        known = len(turn.cities)
+        if new > 0:
+            ordered = before is not None and "unit_found_city" in before.orders
+            (before if ordered else turn).founded += new
 
 
 def _see_cities(turn: Turn, cities: list[Message], making: dict[int, Optional[Making]]) -> None:
@@ -133,20 +161,29 @@ def _see_cities(turn: Turn, cities: list[Message], making: dict[int, Optional[Ma
         making[city["id"]] = now
 
 
-def _take_order(turn: Turn, request: Message, making: dict[int, Optional[Making]]) -> None:
+def _take_order(
+    turn: Turn, request: Message, making: dict[int, Optional[Making]],
+    dropped: dict[tuple[int, str, Optional[int]], Switch],
+) -> None:
     kind = request["type"]
     if kind.startswith("get_") or kind in ("end_turn", "force_end_turn", "ping"):
         return
     turn.orders.append(kind)
     if kind == "unit_ranged_attack":
         turn.attackers.add(request["unit_id"])
+    if kind == "unit_delete":
+        names = {u["id"]: u["unit_type_name"] for u in turn.units or []}
+        turn.disbanded.append(names.get(request["unit_id"], "a unit"))
     if kind == "set_city_production":
         city, before = request["city_id"], making.get(request["city_id"])
         new = Making(ORDER_TYPES.get(request["order_type"], "?"), request["item_id"])
+        if again := dropped.pop((city, new.kind, new.id), None):
+            again.left = 0
         if before and not before.same(new):
             if before.progress > 0 and before.kind != "process":
-                turn.switched.append(before.name)
-                turn.lost += before.progress
+                switch = Switch(before.name, before.progress)
+                turn.switched.append(switch)
+                dropped[city, before.kind, before.id] = switch
             making[city] = new
         elif not before:
             making[city] = new
@@ -155,7 +192,6 @@ def _take_order(turn: Turn, request: Message, making: dict[int, Optional[Making]
 def activity(turns: list[Turn], window: int = WINDOW) -> list[Row]:
     rows, stood = [], set()
     places: dict[int, tuple[int, int]] = {}
-    cities = len(turns[0].cities or []) if turns else 0
     start = turns[0].number // window * window if turns else 0
     while turns and start <= turns[-1].number:
         part = [t for t in turns if start <= t.number < start + window]
@@ -176,19 +212,18 @@ def activity(turns: list[Turn], window: int = WINDOW) -> list[Row]:
                 elif u["is_combat_unit"]:
                     still.append(waits and u["id"] not in t.attackers)
             places = here if t.units is not None else places
-        now = len([t for t in part if t.cities is not None][-1].cities) if any(t.cities is not None for t in part) else cities
         moves = [sum(o not in PASSIVE for o in t.orders) for t in part]
         rows.append(Row(
             part[0].number, part[-1].number, mean(moves), moves.count(0), sum(len(t.finished) for t in part),
-            sum(len(t.switched) for t in part), sum(t.lost for t in part), max(0, now - cities), new_tiles,
+            sum(len(t.switched) for t in part), sum(s.left for t in part for s in t.switched),
+            sum(t.founded for t in part), new_tiles,
             mean(still) if still else None, mean(workers_still) if workers_still else None, part[-1].gold,
         ))
-        cities = now
     return rows
 
 
 def drop_offs(rows: list[Row]) -> list[str]:
-    """Where something fell below half of its earlier level and stayed there for two rows."""
+    """Where something fell below half of its earlier level, and was there for two rows taken together."""
     found = []
     measures: dict[str, Callable[[Row], float]] = {
         "orders": lambda r: r.orders,
@@ -199,7 +234,7 @@ def drop_offs(rows: list[Row]) -> list[str]:
     for name, value in measures.items():
         for i in range(2, len(full) - 1):
             level = mean(value(r) for r in full[:i])
-            if level > 0 and value(full[i]) < level / 2 and value(full[i + 1]) < level / 2:
+            if level > 0 and value(full[i]) < level / 2 and value(full[i]) + value(full[i + 1]) < level:
                 found.append(f"{name} dropped off from turn {full[i].first}: {value(full[i]):.1f} per turn, {level:.1f} before")
                 break
     return found
@@ -259,24 +294,23 @@ def report(name: str, turns: list[Turn], speed: str) -> str:
         rows.append([str(at), *cells, str(sum(have[n] < floors[n] for n in benchmarks.NAMES))])
     table = activity(turns)
     activity_header = [
-        "Turns", "Orders per turn", "Turns without one", "Finished", "Switched early", "Production in those",
+        "Turns", "Orders per turn", "Turns without one", "Finished", "Switched early", "Production left in those",
         "New cities", "New tiles", "Military standing still", "Workers standing still", "Gold",
     ]
     activity_rows = [[
-        f"{r.first}-{r.last}", number(r.orders, 1), str(r.empty_turns), str(r.finished), str(r.switched), str(r.lost),
+        f"{r.first}-{r.last}", number(r.orders, 1), str(r.empty_turns), str(r.finished), str(r.switched), str(r.left),
         str(r.new_cities), str(r.new_tiles), _percent(r.idle_units), _percent(r.idle_workers), number(r.gold),
     ] for r in table]
-    switched = [f"turn {t.number}: {', '.join(t.switched)}" for t in turns if t.switched]
-    founded, known = [], 0
-    for t in turns:
-        if t.cities is not None and len(t.cities) > known:
-            founded.append(str(t.number))
-        known = len(t.cities) if t.cities is not None else known
+    switched = [f"turn {t.number}: {', '.join(s.name for s in t.switched)}" for t in turns if t.switched]
+    founded = [str(t.number) for t in turns for _ in range(t.founded)]
+    disbanded = [f"turn {t.number}: {', '.join(t.disbanded)}" for t in turns if t.disbanded]
     notes = drop_offs(table) or ["No drop-off: nothing stayed below half of its earlier level."]
     seen = [f"turn {t.number}: {t.tiles_seen}" for t in turns if t.tiles_seen is not None]
-    notes.append(f"Number of cities went up on turns: {', '.join(founded) or 'never'}")
+    notes.append(f"New cities on turns: {', '.join(founded) or 'none'}")
     if switched:
         notes.append("Switched before it was finished: " + "; ".join(switched))
+    if disbanded:
+        notes.append("Units it disbanded: " + "; ".join(disbanded))
     if seen:
         notes.append("Tiles revealed: " + "; ".join(seen[:: max(1, len(seen) // 8)]))
     parts = [f"# {name}", "Measured / floor", render((header, rows)) if rows else "The run reached no check.",
