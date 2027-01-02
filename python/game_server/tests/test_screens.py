@@ -196,11 +196,14 @@ def test_diplomacy_lists_the_topics_for_each_leader():
 
 
 def test_demographics_do_not_show_what_is_only_for_the_log():
+    hidden = ("revealed_tiles", "improved_tiles", "treasury", "gold_per_turn", "military_units", "military_resting",
+              "workers", "workers_resting", "settlers")
     reply = {
-        "active_player_id": 0,
+        "active_player_id": 0, "map_tiles": 9871, "visible_enemies": 9872,
         "players": [{"player_id": i, "name": n, "civ": n, "is_human": i == 0, "team": i, "alive": True, "score": 10, "cities": 1,
-                     "citizens": 3, "techs": 2, "science_per_turn": 9876 + i, "stats": {"population": 5}} for i, n in ((0, "Rome"), (1, "China"))],
+                     "citizens": 3, "techs": 2, "science_per_turn": 9876 + i, **dict.fromkeys(hidden, 9870 + i), "stats": {"population": 5}} for i, n in ((0, "Rome"), (1, "China"))],
         "rankings": {"population": {"best": 5, "average": 5, "worst": 5}},
     }
     text = views.demographics(reply, 0)
     assert "population: 5" in text and "987" not in text and "science" not in text
+    assert not any(key in text for key in (*hidden, "map_tiles", "visible_enemies"))

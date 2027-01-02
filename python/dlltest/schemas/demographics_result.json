@@ -4,19 +4,40 @@
     "active_player_id": {
       "type": "integer"
     },
+    "map_tiles": {
+      "type": "integer"
+    },
     "players": {
       "items": {
         "properties": {
           "civ": {
             "type": "string"
           },
+          "gold_per_turn": {
+            "type": "integer"
+          },
+          "improved_tiles": {
+            "type": "integer"
+          },
           "is_human": {
             "type": "boolean"
+          },
+          "military_resting": {
+            "type": "integer"
+          },
+          "military_units": {
+            "type": "integer"
           },
           "name": {
             "type": "string"
           },
           "player_id": {
+            "type": "integer"
+          },
+          "revealed_tiles": {
+            "type": "integer"
+          },
+          "settlers": {
             "type": "integer"
           },
           "stats": {
@@ -57,14 +78,32 @@
               "production"
             ],
             "type": "object"
+          },
+          "treasury": {
+            "type": "integer"
+          },
+          "workers": {
+            "type": "integer"
+          },
+          "workers_resting": {
+            "type": "integer"
           }
         },
         "required": [
           "civ",
+          "gold_per_turn",
+          "improved_tiles",
           "is_human",
+          "military_resting",
+          "military_units",
           "name",
           "player_id",
-          "stats"
+          "revealed_tiles",
+          "settlers",
+          "stats",
+          "treasury",
+          "workers",
+          "workers_resting"
         ],
         "type": "object"
       },
@@ -306,14 +345,19 @@
     },
     "type": {
       "type": "string"
+    },
+    "visible_enemies": {
+      "type": "integer"
     }
   },
   "required": [
     "active_player_id",
+    "map_tiles",
     "players",
     "rankings",
     "request_id",
-    "type"
+    "type",
+    "visible_enemies"
   ],
   "title": "demographics_result",
   "type": "object"
