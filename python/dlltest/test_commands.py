@@ -185,6 +185,18 @@ def test_get_unit_actions(call, units):
         assert names and len(names) == len(set(names)), f"no actions, or two with the same id: {names}"
 
 
+def test_blocked_upgrade_says_why(call, units):
+    replies = [call("get_unit_actions", "get_unit_actions_result", unit_id=u["id"]) for u in units]
+    blocked = [r for r in replies if "upgrade_blocked" in r]
+    if not blocked:
+        pytest.skip("no unit with a blocked upgrade in this save")
+    for reply in blocked:
+        assert reply["upgrade_to"] and reply["upgrade_cost"] > 0 and reply["upgrade_blocked"], reply
+        assert "COMMAND_UPGRADE" not in [a["action"] for a in reply["actions"]], reply
+        refusal = call("unit_action", "unit_action_result", unit_id=reply["unit_id"], action="COMMAND_UPGRADE")
+        assert refusal["success"] is False and refusal["error"]["message"] == reply["upgrade_blocked"], refusal
+
+
 def test_get_settle_sites(call):
     response = call("get_settle_sites", "get_settle_sites_result", limit=3)
     values = [s["value"] for s in response["sites"]]

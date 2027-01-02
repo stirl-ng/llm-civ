@@ -553,7 +553,8 @@ def build_mcp(game: GameServer) -> MCPServer:
         fortify: stay until you give another order, with a growing defence bonus. alert: stay until an enemy comes near.
         heal: rest until healthy, a part of it between turns. It needs a damaged unit that has not
         moved or fought this turn. Moving ends it. pillage: wreck the improvement here.
-        auto_explore: explore on every turn until you give another order. found_city: settle here, which uses up the
+        auto_explore: explore on every turn until you give another order. Being hit or choosing a promotion ends it too.
+        found_city: settle here, which uses up the
         settler. delete: disband the unit for good.
         """
         await game.order(f"unit_{order}", unit_id=unit_id)

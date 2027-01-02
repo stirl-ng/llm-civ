@@ -101,7 +101,9 @@ def test_move_unit(call):
 
 def test_unit_auto_explore(call):
     scout = unit_named(call, "Scout")
-    assert result(call, "unit_auto_explore", unit_id=scout["id"])["success"] is True
+    response = result(call, "unit_auto_explore", unit_id=scout["id"])
+    assert response["success"] is True, response
+    assert response["state_delta"] == {"unit_id": scout["id"], "automate": "explore"}
 
 
 def test_unit_build(call):
