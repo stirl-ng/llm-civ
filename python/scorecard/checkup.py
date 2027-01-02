@@ -459,7 +459,8 @@ def main() -> int:
                 verdict = "a test run ends here" if failure.hopeless else "it caught up, or the run ended"
                 last = min(failure.until, failure.since + benchmarks.EXTRA_TURNS)
                 print(f"## Falls short from turn {failure.since}. After turn {last}: {verdict}\n")
-                print(f"On turn {failure.until}: {', '.join(failure.missed)}\n")
+                then = failures([t for t in turns if t.number <= last], speed)[-1]
+                print(f"On turn {then.until}: {', '.join(then.missed)}\n")
                 print(story(turns, thoughts, failure.since, last, limit=600), end="\n\n")
     return 0
 
