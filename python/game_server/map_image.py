@@ -14,6 +14,7 @@ from typing import Literal, Optional, get_args
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
+from .screens import foreign_city
 from .views import FEATURE, ROUTE, Message, clean, hex_distance, moves, wrap_width
 
 # Claude counts an image in patches of 28 x 28 pixels, GPT in 32 x 32, so the size is the price. The hexagons are as
@@ -31,8 +32,9 @@ SMOOTH = 2  # drawn this much larger, then reduced, for clean edges
 # What a tile can say, the most important first. The coordinate and the fog are always there.
 Field = Literal["owner", "unit", "city", "resource", "improvement", "terrain", "yields", "unit_stats"]
 FIELDS: tuple[Field, ...] = get_args(Field)
+CLOSE_FIELDS: tuple[Field, ...] = ("owner", "unit", "city", "improvement", "terrain")  # what a person sees at a glance
 WIDE_FIELDS: tuple[Field, ...] = ("owner", "unit", "city")  # with the coordinate, all that stays readable on many tiles
-WIDE = 5  # the radius from which that is the default
+WIDE = 5  # the radius from which the second is the default
 
 GROUND = {0: "grass", 1: "plains", 2: "desert", 3: "tundra", 4: "snow", 5: "coast", 6: "ocean", 7: "mountain"}
 YIELD_LETTER = {"food": "F", "production": "P", "gold": "G", "science": "S", "culture": "C", "faith": "Fa"}
@@ -137,7 +139,7 @@ class View:
     def __post_init__(self) -> None:
         self.find = self.find.strip().lower()
         self.radius = max(0, min(self.radius, MAX_RADIUS))
-        self.fields = self.fields or (FIELDS if self.radius < WIDE else WIDE_FIELDS)
+        self.fields = self.fields or (CLOSE_FIELDS if self.radius < WIDE else WIDE_FIELDS)
 
 
 def tiles_of(scene: Scene, view: View) -> list[tuple[int, int, Message]]:
@@ -167,10 +169,10 @@ ACCESS = {
 }
 
 
-def caption(scene: Scene, view: View, others: dict[tuple[int, int], list[str]], left_out: list[str]) -> str:
+def caption(scene: Scene, view: View, left_out: list[str]) -> str:
     """Whose land it is, and the units and cities in the picture, with the IDs that orders need.
 
-    `others` is what foreign players have on each tile, and `left_out` the fields that draw had no room for.
+    `left_out` has the fields that draw had no room for.
     """
     there = _things(scene)
     shown = [(hex_distance(view.x, view.y, column, row), t) for column, row, t in tiles_of(scene, view)]
@@ -188,13 +190,14 @@ def caption(scene: Scene, view: View, others: dict[tuple[int, int], list[str]], 
     if "city" in view.fields:
         here += [((i["x"], i["y"]), f"{scene.you()} city {clean(i['name'])} (city {i['id']}), size {i['population']}")
                  for i in scene.cities["cities"]]
+        here += [((i["x"], i["y"]), foreign_city(i)) for i in scene.foreign["cities"]]
     if "unit" in view.fields:
-        here += [((i["x"], i["y"]), f"{scene.you()} {clean(i['unit_type_name'])} (unit {i['id']}), {_own_stats(i)}")
-                 for i in scene.units["units"]]
-    for place, texts in others.items():
-        cities = sum(1 for i in scene.foreign["cities"] if (i["x"], i["y"]) == place)  # they come first
-        here += [(place, text) for text in texts[:cities] if "city" in view.fields]
-        here += [(place, text) for text in texts[cities:] if "unit" in view.fields]
+        stats = "unit_stats" in view.fields
+        here += [((i["x"], i["y"]), f"{scene.you()} {clean(i['unit_type_name'])} (unit {i['id']})"
+                  + (f", {_own_stats(i)}" if stats else "")) for i in scene.units["units"]]
+        here += [((i["x"], i["y"]), f"{adjective(i['owner_name'])} {clean(i['name'])} (player {i['player_id']})"
+                  + (", at war with you" if i["at_war"] else "") + (", embarked" if i.get("is_embarked") else "")
+                  + (f", {_foreign_stats(i)}" if stats else "")) for i in scene.foreign["units"]]
     if view.find:
         for _, t in shown:
             if (t["x"], t["y"]) in written:
@@ -486,4 +489,4 @@ def _foreign_stats(u: Message) -> str:
     stats = f"HP {u['hit_points']}"
     if u["is_combat_unit"]:
         stats += f", strength {u['strength']}" + (f", ranged {u['ranged_strength']}" if u["ranged_strength"] else "")
-    return stats + (", at war with you" if u["at_war"] and clean(u["owner_name"]) != "Barbarians" else "")
+    return stats

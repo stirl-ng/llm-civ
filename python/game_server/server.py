@@ -655,14 +655,18 @@ def build_mcp(game: GameServer) -> MCPServer:
         """A picture of the revealed map around a position, north up, with a list of the units and cities in it and their IDs.
 
         Each tile has its coordinate x,y as the heading, then "key: value" lines. What it does not have is not written.
-        fields: which of them to write. The default is all, and from radius 5 on owner, unit and city, because more tiles
-          leave less room for each. The coordinate and "fog: yes" are always there.
-          owner: whose land it is. For others' land, entry says what it means for your units: open, closed (they cannot
+        fields: which lines to write. The default is owner, unit, city, improvement and terrain. From radius 5 on it is
+          owner, unit and city, because more tiles leave less room for each. Your list replaces the default, so name
+          everything you want, as in ["owner", "unit", "resource", "yields"]. The coordinate and "fog: yes" are always there.
+          owner: "owner: Cahokia", "entry: trespass". entry is there for others' land: open, closed (your units cannot
             enter), trespass (they can, and it costs influence with that city-state) or at war.
-          unit: with its civilization. unit_stats: HP, and moves left and level for yours, or strength for others'.
-          city: with its size. resource.
-          improvement: and the route, a road or railroad. terrain: with the feature, such as forest, and river.
-          yields: F food, P production, G gold, S science, C culture, Fa faith.
+          unit: "unit: Roman Archer"
+          city: "city: St. Petersburg, size 2"
+          improvement: "improvement: Mine", "route: road"
+          terrain: "terrain: plains hills", "feature: forest", "river: yes"
+          resource: "resource: 4 Horses"
+          yields: "yields: 2F 1P". F food, P production, G gold, S science, C culture, Fa faith.
+          unit_stats: "HP 78, moves 2/2, level 1" for your units, "HP 71, strength 9, ranged 9" for others'.
         color_by: the field that gives the tiles their colour. For terrain: green grass, yellow plains, pale sand desert,
           grey-green tundra, white snow, light blue coast, darker blue ocean, grey mountain. Borders, units and cities are blue for yours, red for those
           at war with you, and purple for others.
@@ -678,7 +682,7 @@ def build_mcp(game: GameServer) -> MCPServer:
             empire=(game.state.game_start or {}).get("civilization", ""),
         )
         picture, left_out = map_image.draw(scene, view)
-        text = map_image.caption(scene, view, screens.foreign_by_tile(scene.foreign), left_out)
+        text = map_image.caption(scene, view, left_out)
         return [text, Image(data=picture, format="png")]
 
     # --- Diplomacy, religion, events ------------------------------------------
