@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "decisions": {
+      "items": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "help": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "option": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "option"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "options"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "player_id": {
+      "type": "integer"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "decisions",
+    "player_id",
+    "request_id",
+    "type"
+  ],
+  "title": "decisions_result",
+  "type": "object"
+}

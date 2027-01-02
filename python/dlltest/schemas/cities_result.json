@@ -69,7 +69,10 @@
               "turns_left",
               "type"
             ],
-            "type": "object"
+            "type": [
+              "null",
+              "object"
+            ]
           },
           "strength": {
             "type": "integer"

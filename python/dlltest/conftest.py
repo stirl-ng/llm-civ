@@ -10,13 +10,12 @@ import pytest
 import yaml
 
 from dlltest.schema import SchemaBook
-from dlltest.transport import DllTransport, PipeTransport, TransportError
+from dlltest.transport import DllTransport, TcpTransport, TransportError
 
 SAVES_FILE = Path(__file__).resolve().parent / "saves.yaml"
 
-# Events that carry game identity. The DLL sends turn_start and game_start once
-# per game load, on the first connect; after that only the heartbeat (every 5 s).
-_IDENTITY_EVENTS = ("turn_start", "game_start", "heartbeat")
+# hello is the first message of every connection, and it carries the game's identity.
+_IDENTITY_EVENTS = ("hello",)
 
 
 @dataclass(frozen=True)
@@ -128,9 +127,9 @@ def schemas(pytestconfig: pytest.Config):
 
 @pytest.fixture(scope="session")
 def _connection(pytestconfig: pytest.Config, schemas: SchemaBook):
-    transport = CheckedTransport(PipeTransport(), schemas)
-    transport.start()
+    transport = CheckedTransport(TcpTransport(), schemas)
     try:
+        transport.start()
         transport.wait_connected(pytestconfig.getoption("--connect-timeout"))
     except TransportError as e:
         transport.stop()

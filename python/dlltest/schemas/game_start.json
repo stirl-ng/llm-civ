@@ -13,9 +13,6 @@
     "popup_type": {
       "type": "string"
     },
-    "session_id": {
-      "type": "integer"
-    },
     "trait_description": {
       "type": "string"
     },
@@ -37,7 +34,6 @@
     "civilization_type",
     "leader",
     "popup_type",
-    "session_id",
     "trait_description",
     "trait_name",
     "type",

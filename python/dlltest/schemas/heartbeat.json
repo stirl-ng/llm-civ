@@ -13,9 +13,6 @@
     "player_name": {
       "type": "string"
     },
-    "session_id": {
-      "type": "integer"
-    },
     "state": {
       "properties": {
         "civsEver": {
@@ -47,7 +44,6 @@
     "is_human",
     "player_id",
     "player_name",
-    "session_id",
     "state",
     "turn",
     "type"

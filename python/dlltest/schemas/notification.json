@@ -13,9 +13,6 @@
     "notification_type": {
       "type": "integer"
     },
-    "session_id": {
-      "type": "integer"
-    },
     "summary": {
       "type": "string"
     },
@@ -33,7 +30,6 @@
     "lookup_index",
     "message",
     "notification_type",
-    "session_id",
     "summary",
     "type"
   ],

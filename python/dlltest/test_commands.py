@@ -61,6 +61,17 @@ def test_get_turn_blockers(call):
         require_keys(blocker, {"type", "type_id"}, "turn blocker")
 
 
+def test_get_decisions(call):
+    for decision in call("get_decisions", "decisions_result")["decisions"]:
+        require_keys(decision, {"kind", "options"}, "decision")
+
+
+def test_choose_decision_that_is_not_open(dll):
+    response = dll.request({"type": "choose_decision", "kind": "ideology", "option": "0"})
+    assert response["success"] is False
+    assert response["error"]["code"] == "CANNOT_CHOOSE"
+
+
 def test_get_available_techs(call):
     response = call("get_available_techs", "available_techs_result")
     require_keys(response, {"current_research", "available_techs"}, "available techs")
