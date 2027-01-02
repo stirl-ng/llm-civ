@@ -648,27 +648,27 @@ def build_mcp(game: GameServer) -> MCPServer:
         return views.map_region(tiles, units, cities, others, x, y, max(0, min(radius, 12)))
 
     @tool
-    async def get_map_image(x: int, y: int, radius: int = 4) -> list:
-        """A picture of the revealed map around a position, north up, and a list of the units and cities in it with their IDs.
+    async def get_map_image(x: int, y: int, radius: int = 4, show: str = "everything", fog: bool = True) -> list:
+        """A picture of the revealed map around a position, north up, with a list of the units and cities in it and their IDs.
 
-        Up to radius 5 each tile shows its coordinates, units, resource and [improvement]. Wider pictures, up to radius 20,
-        have symbols and the first letters of names, with the coordinates along the edges. get_map has the same tiles as
-        text, with yields.
-        Ground: green grassland, yellow plains, pale sand desert, grey-green tundra, white snow, light blue coast, dark blue
-        ocean, grey with a peak mountain. Darkened tiles are in fog, as last seen. Black is unexplored.
-        Symbols: brown mound hills, dark green triangle forest, green dot jungle, blue wave river along the tile, three
-        strokes marsh, blue dot oasis, light green dot flood plains, white dot ice, brown line road.
-        Boxes are cities and rounded labels are units, with their health when they are hurt. Blue is yours, red is at war
-        with you, purple is anyone else. Borders have the same colours."""
-        radius = max(0, min(radius, map_image.MAX_RADIUS))
-        tiles = await game.ask("get_visible_tiles")
-        units = await game.ask("get_units", player_id=game.player_id)
-        cities = await game.ask("get_cities", player_id=game.player_id)
-        foreign = await game.ask("get_foreign_presence")
-        picture = map_image.draw(tiles, units, cities, foreign, x, y, radius, game.player_id)
-        listed = map_image.contents(
-            units, cities, screens.foreign_by_tile(foreign), x, y, radius, views.wrap_width(tiles))
-        return [listed, Image(data=picture, format="png")]
+        show: everything, units, cities, resources, or the name of one resource such as iron. Each tile then names only that.
+        fog: true includes the tiles that are not in sight now, as you last saw them. Those say "fog" and are greyer.
+        false leaves them out. Black is unexplored, or left out.
+        radius: up to 17. The more tiles, the smaller the writing and the less each tile says. get_map has it all as text.
+        A tile says: its coordinates; city and size; units, with level (L2) and health if hurt; whose land it is; ground;
+        river or road; resource and [improvement]; yields (F food, P production, G gold, S science, C culture, Fa faith).
+        Other players' land also says what that means for your units: open, closed (they cannot enter), trespass (they can,
+        and it costs influence with that city-state) or at war. Where a tile has no room for it, the list has it.
+        The colour of a tile is its owner: blue is yours, red is at war with you, every other owner has a colour of their
+        own, and pale is nobody's."""
+        view = map_image.View(x, y, radius, show, fog)
+        scene = map_image.Scene(
+            tiles=await game.ask("get_visible_tiles"), units=await game.ask("get_units", player_id=game.player_id),
+            cities=await game.ask("get_cities", player_id=game.player_id), foreign=await game.ask("get_foreign_presence"),
+            diplomacy=await game.ask("get_diplomacy"), player_id=game.player_id,
+        )
+        text = map_image.caption(scene, view, screens.foreign_by_tile(scene.foreign))
+        return [text, Image(data=map_image.draw(scene, view), format="png")]
 
     # --- Diplomacy, religion, events ------------------------------------------
 

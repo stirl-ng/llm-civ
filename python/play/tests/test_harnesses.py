@@ -136,8 +136,8 @@ def test_the_picture_of_the_map_reaches_the_model(monkeypatch, tmp_path, ports, 
     seen = pictures(model.played()[-1])
     assert len(seen) == 1, "one picture, and it stays in the conversation"
     assert json.dumps(model.played()[-1]).count("iVBORw0K") == 1
-    # 2 tiles around (50,17), 96 pixels each. A harness that resized it would blur the labels.
-    assert Image.open(io.BytesIO(seen[0])).size == (528, 443)
+    # 2 tiles around (50,17), 128 pixels each. A harness that resized it would blur the text.
+    assert Image.open(io.BytesIO(seen[0])).size == (704, 591)
 
 
 def asked_for_summary(request) -> bool:

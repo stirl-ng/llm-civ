@@ -43,18 +43,26 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 
 ## The map as a picture
 
-`get_map_image` draws the map from the game's data (`game_server/map_image.py`), so nothing changes on the screen. `get_map` has the same tiles as text, with yields.
+`get_map_image` draws the map from the game's data (`game_server/map_image.py`), so nothing changes on the screen. `get_map` has the same tiles as text.
 
-| Picture | Claude | GPT | The same tiles as text |
-|---|---|---|---|
-| Radius 2 | 304 tokens | 286 | 1,700 characters |
-| Radius 4, 912 x 776 pixels | 924 | 870 | 4,500 |
-| Whole duel map, turn 35 | 2,304 | 2,117 | 13,900 |
+What duke decided after the first version (2027-01-02):
+
+- **Words, no symbols.** Each tile says what is on it, with yields, unit levels and city sizes.
+- **Whose land it is comes first**, because models trespass by accident. In the 60-turn game two units stood in the land of a city-state, on four turns in all. So the colour of a tile is its owner, and its text says what the land means for a unit: open, closed, trespass or at war.
+- **Fog in words.** A tile that is not in sight says "fog". `fog=false` leaves such tiles out.
+- **A few filters, not many.** `show` is everything, units, cities, resources, or one resource such as iron.
+
+| Picture | Claude | GPT |
+|---|---|---|
+| Radius 2 | 572 tokens | 502 |
+| Radius 4, 1216 x 1035 pixels | 1,628 | 1,505 |
+| All that was known on turn 35 (duel map) | 2,304 | 2,117 |
 
 - Token counts follow from the size: 28-pixel patches for Claude, 32-pixel patches times 1.2 for GPT-6 (the figure for `gpt-6-astra`, not checked for other models).
+- Tiles get smaller as there are more of them, so that the price stays near 2,400 tokens at most. Then the least important lines go: river and road first, then yields and ground.
 - Claude Code and Pi pass the picture on unchanged up to 2000 pixels, and shrink a wider one to JPEG. So no picture is wider.
 - In Codex, GPT calls tools from a script, and gets a picture only if the script says `image(...)`. Codex tells it so. With `text(...)` it gets the data as letters, which is useless and long.
-- The list of units and cities with IDs comes along as text, because reading a position off a picture can go wrong.
+- Units and cities with their IDs, and the owners of the land, come along as text, because reading a position off a picture can go wrong.
 - Whether the picture makes the play better is not known yet. `--without get_map_image` gives the other side of a comparison.
 
 ## Checking a change
