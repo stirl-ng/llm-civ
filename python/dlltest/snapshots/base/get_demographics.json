@@ -1,16 +1,23 @@
 {
   "active_player_id": 0,
+  "map_tiles": 2772,
   "players": [
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "French Empire",
+      "gold_per_turn": 3,
+      "improved_tiles": 0,
       "is_human": true,
+      "military_resting": 0,
+      "military_units": 2,
       "name": "Napoleon",
       "player_id": 0,
+      "revealed_tiles": 32,
       "science_per_turn": 5,
       "score": 41,
+      "settlers": 0,
       "stats": {
         "approval": 9,
         "food": 2,
@@ -22,18 +29,27 @@
         "production": 6
       },
       "team": 0,
-      "techs": 2
+      "techs": 2,
+      "treasury": 37,
+      "workers": 1,
+      "workers_resting": 0
     },
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "Polynesian Empire",
+      "gold_per_turn": 5,
+      "improved_tiles": 0,
       "is_human": false,
+      "military_resting": 0,
+      "military_units": 1,
       "name": "Kamehameha",
       "player_id": 1,
+      "revealed_tiles": 117,
       "science_per_turn": 5,
       "score": 47,
+      "settlers": 0,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -45,18 +61,27 @@
         "production": 4
       },
       "team": 1,
-      "techs": 3
+      "techs": 3,
+      "treasury": 37,
+      "workers": 0,
+      "workers_resting": 0
     },
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "Iroquois Empire",
+      "gold_per_turn": 4,
+      "improved_tiles": 0,
       "is_human": false,
+      "military_resting": 0,
+      "military_units": 1,
       "name": "Hiawatha",
       "player_id": 2,
+      "revealed_tiles": 113,
       "science_per_turn": 5,
       "score": 43,
+      "settlers": 0,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -68,18 +93,27 @@
         "production": 5
       },
       "team": 2,
-      "techs": 3
+      "techs": 3,
+      "treasury": 78,
+      "workers": 1,
+      "workers_resting": 0
     },
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "Republic of Venice",
+      "gold_per_turn": 4,
+      "improved_tiles": 0,
       "is_human": false,
+      "military_resting": 0,
+      "military_units": 1,
       "name": "Enrico Dandolo",
       "player_id": 3,
+      "revealed_tiles": 117,
       "science_per_turn": 5,
       "score": 44,
+      "settlers": 0,
       "stats": {
         "approval": 13,
         "food": 2,
@@ -91,18 +125,27 @@
         "production": 4
       },
       "team": 3,
-      "techs": 3
+      "techs": 3,
+      "treasury": 74,
+      "workers": 0,
+      "workers_resting": 0
     },
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "Mayan Empire",
+      "gold_per_turn": 7,
+      "improved_tiles": 0,
       "is_human": false,
+      "military_resting": 0,
+      "military_units": 1,
       "name": "Pacal",
       "player_id": 4,
+      "revealed_tiles": 131,
       "science_per_turn": 5,
       "score": 42,
+      "settlers": 0,
       "stats": {
         "approval": 12,
         "food": 1,
@@ -114,18 +157,27 @@
         "production": 5
       },
       "team": 4,
-      "techs": 2
+      "techs": 2,
+      "treasury": 73,
+      "workers": 0,
+      "workers_resting": 0
     },
     {
       "alive": true,
       "cities": 1,
       "citizens": 2,
       "civ": "Dutch Empire",
+      "gold_per_turn": 7,
+      "improved_tiles": 0,
       "is_human": false,
+      "military_resting": 0,
+      "military_units": 1,
       "name": "William",
       "player_id": 5,
+      "revealed_tiles": 110,
       "science_per_turn": 5,
       "score": 43,
+      "settlers": 0,
       "stats": {
         "approval": 13,
         "food": 2,
@@ -137,7 +189,10 @@
         "production": 4
       },
       "team": 5,
-      "techs": 2
+      "techs": 2,
+      "treasury": 115,
+      "workers": 0,
+      "workers_resting": 0
     }
   ],
   "rankings": {
@@ -198,5 +253,6 @@
       "worst_player": 1
     }
   },
-  "type": "demographics_result"
+  "type": "demographics_result",
+  "visible_enemies": 0
 }
