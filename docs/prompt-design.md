@@ -45,21 +45,22 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 
 `get_map_image` draws the map from the game's data (`game_server/map_image.py`), so nothing changes on the screen. `get_map` has the same tiles as text.
 
-What duke decided after the first version (2027-01-02):
+What duke decided after seeing the first versions (2027-01-02):
 
-- **Words, no symbols.** Each tile says what is on it, with yields, unit levels and city sizes.
-- **Whose land it is comes first**, because models trespass by accident. In the 60-turn game two units stood in the land of a city-state, on four turns in all. So the colour of a tile is its owner, and its text says what the land means for a unit: open, closed, trespass or at war.
-- **Fog in words.** A tile that is not in sight says "fog". `fog=false` leaves such tiles out.
-- **A few filters, not many.** `show` is everything, units, cities, resources, or one resource such as iron.
+- **Words, no symbols.** Each tile is written as YAML-like "key: value" lines, such as `owner: Russia (you)`. What a tile does not have is not written, and names are short, so that it does not get wordy.
+- **The model chooses.** `fields` says which lines to write, `color_by` which field gives the colour (terrain by default), and `find` writes out only the tiles that have a word such as iron.
+- **Whose land it is matters**, because models trespass by accident. In the 60-turn game two units stood in the land of a city-state, on four turns in all. So others' land has a line on what entering means: open, closed, trespass or at war.
+- **Fog in words.** A tile that is not in sight says `fog: yes`. `fog=false` leaves such tiles out.
 
-| Picture | Claude | GPT |
+| Picture, from turn 35 of that game | Claude | GPT |
 |---|---|---|
-| Radius 2 | 572 tokens | 502 |
-| Radius 4, 1216 x 1035 pixels | 1,628 | 1,505 |
-| All that was known on turn 35 (duel map) | 2,304 | 2,117 |
+| Radius 3, every field (the default) | 1,968 tokens | 1,815 |
+| Radius 4, every field | 2,484 | 2,256 |
+| All that was known, with owner, units and cities (the default from radius 5 on) | 2,809 | 2,595 |
+| The same, `find=iron` | 2,450 | 2,219 |
 
 - Token counts follow from the size: 28-pixel patches for Claude, 32-pixel patches times 1.2 for GPT-6 (the figure for `gpt-6-astra`, not checked for other models).
-- Tiles get smaller as there are more of them, so that the price stays near 2,400 tokens at most. Then the least important lines go: river and road first, then yields and ground.
+- Tiles are as small as their text allows, and the price stays near 3,000 tokens at most, except for very large areas. Where that leaves no room, a tile loses its least important lines and shows "...", and the text that comes along names the fields that are missing.
 - Claude Code and Pi pass the picture on unchanged up to 2000 pixels, and shrink a wider one to JPEG. So no picture is wider.
 - In Codex, GPT calls tools from a script, and gets a picture only if the script says `image(...)`. Codex tells it so. With `text(...)` it gets the data as letters, which is useless and long.
 - Units and cities with their IDs, and the owners of the land, come along as text, because reading a position off a picture can go wrong.

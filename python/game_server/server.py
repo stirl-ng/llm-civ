@@ -648,27 +648,36 @@ def build_mcp(game: GameServer) -> MCPServer:
         return views.map_region(tiles, units, cities, others, x, y, max(0, min(radius, 12)))
 
     @tool
-    async def get_map_image(x: int, y: int, radius: int = 4, show: str = "everything", fog: bool = True) -> list:
+    async def get_map_image(
+        x: int, y: int, radius: int = 3, fields: Optional[list[map_image.Field]] = None, color_by: map_image.Field = "terrain",
+        find: str = "", fog: bool = True,
+    ) -> list:
         """A picture of the revealed map around a position, north up, with a list of the units and cities in it and their IDs.
 
-        show: everything, units, cities, resources, or the name of one resource such as iron. Each tile then names only that.
-        fog: true includes the tiles that are not in sight now, as you last saw them. Those say "fog" and are greyer.
-        false leaves them out. Black is unexplored, or left out.
-        radius: up to 17. The more tiles, the smaller the writing and the less each tile says. get_map has it all as text.
-        A tile says: its coordinates; city and size; units, with level (L2) and health if hurt; whose land it is; ground;
-        river or road; resource and [improvement]; yields (F food, P production, G gold, S science, C culture, Fa faith).
-        Other players' land also says what that means for your units: open, closed (they cannot enter), trespass (they can,
-        and it costs influence with that city-state) or at war. Where a tile has no room for it, the list has it.
-        The colour of a tile is its owner: blue is yours, red is at war with you, every other owner has a colour of their
-        own, and pale is nobody's."""
-        view = map_image.View(x, y, radius, show, fog)
+        Each tile is written out as "key: value" lines. What it does not have is not written.
+        fields: which of them to write. The default is all, and from radius 5 on owner, unit and city, because more tiles
+          leave less room for each. The coordinate (xy) and "fog: yes" are always there.
+          owner: whose land it is. For others' land, entry says what it means for your units: open, closed (they cannot
+            enter), trespass (they can, and it costs influence with that city-state) or at war.
+          unit: with its level (L2) and its health if hurt. city: with its size. resource.
+          improvement: and the route, a road or railroad. terrain: with the feature, such as forest, and river.
+          yields: F food, P production, G gold, S science, C culture, Fa faith.
+        color_by: the field that gives the tiles their colour. For terrain: green grass, yellow plains, pale sand desert,
+          grey-green tundra, white snow, light blue coast, darker blue ocean, grey mountain. Borders, units and cities are blue for yours, red for those
+          at war with you, and purple for others.
+        find: writes out only the tiles that have this in any field, such as iron, Cahokia or archer.
+        fog: true includes the tiles that are not in sight now, as you last saw them, in a greyer colour. false leaves them
+          out. Black is unexplored, or left out.
+        radius: up to 17."""
+        view = map_image.View(x, y, radius, tuple(fields or ()), color_by, find, fog)
         scene = map_image.Scene(
             tiles=await game.ask("get_visible_tiles"), units=await game.ask("get_units", player_id=game.player_id),
             cities=await game.ask("get_cities", player_id=game.player_id), foreign=await game.ask("get_foreign_presence"),
             diplomacy=await game.ask("get_diplomacy"), player_id=game.player_id,
         )
-        text = map_image.caption(scene, view, screens.foreign_by_tile(scene.foreign))
-        return [text, Image(data=map_image.draw(scene, view), format="png")]
+        picture, left_out = map_image.draw(scene, view)
+        text = map_image.caption(scene, view, screens.foreign_by_tile(scene.foreign), left_out)
+        return [text, Image(data=picture, format="png")]
 
     # --- Diplomacy, religion, events ------------------------------------------
 

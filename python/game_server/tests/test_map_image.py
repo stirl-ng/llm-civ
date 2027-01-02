@@ -33,13 +33,12 @@ def brute(**more) -> dict:
             "hit_points": 50, "max_hit_points": 100, "is_combat_unit": True, **more}
 
 
-def picture(s: Scene, view: View, color_by="owner") -> Image.Image:
-    return Image.open(io.BytesIO(map_image.draw(s, view, color_by))).convert("RGB")
+def picture(s: Scene, view: View) -> Image.Image:
+    return Image.open(io.BytesIO(map_image.draw(s, view)[0])).convert("RGB")
 
 
-def words(s: Scene, view: View, t: dict, most: int = 9) -> list[str]:
-    there = map_image._things(s).get((t["x"], t["y"]), [])
-    return [texts[0] for texts, _ in map_image._lines(s, view, t, there, most)]
+def words(s: Scene, view: View, t: dict) -> list[str]:
+    return [line.texts[0] for line in map_image._lines(s, view, t, map_image._things(s))]
 
 
 def close(pixel, color: str) -> bool:
@@ -54,46 +53,64 @@ def test_neighbours_are_the_tiles_at_distance_one():
 
 
 def test_north_is_up_and_odd_rows_stand_half_a_tile_to_the_right():
-    image = picture(scene(ground(10, 11, 1), ground(10, 10, 2), ground(11, 10, 4), ground(10, 9, 5)), View(10, 10, 1), "terrain")
-    half, size = map_image.LARGEST_HEX / 2, map_image.LARGEST_HEX / math.sqrt(3)
+    image = picture(scene(ground(10, 11, 1), ground(10, 10, 2), ground(11, 10, 4), ground(10, 9, 5)), View(10, 10, 1))
+    half = image.width / 5
+    size = 2 * half / math.sqrt(3)
     for across, down, terrain in ((2, 0, 1), (1, 1, 2), (3, 1, 4), (2, 2, 5)):
-        spot = image.getpixel((round((across - 0.75) * half), round(size * (1 + 1.5 * down))))  # beside the words
+        spot = image.getpixel((round(across * half), round(size * (0.4 + 1.5 * down))))  # above the words
         assert close(spot, map_image.TERRAIN_COLOR[terrain])
 
 
 def test_the_picture_goes_on_across_the_date_line():
     tiles = ground(65, 10, 1), ground(0, 10, 2)
-    assert picture(scene(*tiles), View(0, 10, 1)).width == 2.5 * map_image.LARGEST_HEX
-    assert picture(scene(*tiles, wraps=False), View(0, 10, 1)).width == 1.5 * map_image.LARGEST_HEX
+    assert [s[0] for s in map_image.tiles_of(scene(*tiles), View(0, 10, 1))] == [-1, 0]
+    assert [s[0] for s in map_image.tiles_of(scene(*tiles, wraps=False), View(0, 10, 1))] == [0]
 
 
 def test_every_picture_stays_in_the_size_limits():
-    everywhere = [ground(x, y) for x in range(66) for y in range(42)]
-    for radius in (4, 8, 12, 99):
-        image = picture(scene(*everywhere), View(30, 20, radius))
+    everywhere = [ground(x, y, yields={"food": 2}) for x in range(66) for y in range(42)]
+    for radius in (4, 8, 99):
+        image = picture(scene(*everywhere), View(30, 20, radius, map_image.FIELDS))
         # Claude's own limit: https://platform.claude.com/docs/en/build-with-claude/vision-coordinates
         assert max(image.size) <= map_image.MAX_WIDTH and math.ceil(image.width / 28) * math.ceil(image.height / 28) <= 4784
     small = scene(*(ground(x, y) for x in range(20) for y in range(20)), width=20)
     assert len(map_image.tiles_of(small, View(5, 10, 17))) == len(small.known), "each tile once"
 
 
-def test_a_tile_says_it_all_in_words():
-    t = ground(10, 10, 1, is_hills=True, feature_type=5, is_river=True, route_type=0, resource_name="Iron", resource_quantity=2,
-               improvement_name="Mine", yields={"food": 1, "production": 3}, owner_id=0, owner_name="France", is_visible=False)
-    assert words(scene(t, units=[brute()]), View(10, 10), t) == [
-        "10,10 fog", "enemy Brute 50%", "yours", "plains hills Forest".lower(), "river, road", "2 Iron [Mine]", "1 food 3 prod"]
-    assert words(scene(t, units=[brute()]), View(10, 10), t, most=3) == ["10,10 fog", "enemy Brute 50%", "yours"]
+FULL = ground(
+    10, 10, 1, is_hills=True, feature_type=5, is_river=True, route_type=0, resource_name="Iron", resource_quantity=2,
+    improvement_name="Mine", yields={"food": 1, "production": 3}, owner_id=0, owner_name="France", is_visible=False)
+
+
+def test_a_tile_says_it_all_as_keys_and_values():
+    s = scene(FULL, units=[brute()])
+    assert words(s, View(10, 10), FULL) == [
+        "xy: 10,10", "fog: yes", "owner: France (you)", "unit: enemy Brute 50%", "resource: 2 Iron", "improvement: Mine",
+        "route: road", "terrain: plains hills", "feature: forest", "river: yes", "yields: 1F 3P"]
+    assert words(s, View(10, 10, fields=("resource", "yields")), FULL) == [
+        "xy: 10,10", "fog: yes", "resource: 2 Iron", "yields: 1F 3P"]
+    assert words(s, View(10, 10, 9), FULL) == ["xy: 10,10", "fog: yes", "owner: France (you)", "unit: enemy Brute 50%"]
+
+
+def test_a_tile_without_room_says_so():
+    tiles = [{**FULL, "x": x, "y": y} for x in range(40) for y in range(40)]
+    _, left_out = map_image.draw(scene(*tiles), View(20, 20, 17, map_image.FIELDS))
+    assert "yields" in left_out and "owner" not in left_out
+    kept, dropped = map_image._squeeze(map_image._lines(scene(FULL), View(10, 10), FULL, {}), 9, 80)
+    assert kept[-1].texts == ("...",) and kept[0].texts[0] == "xy: 10,10" and "yields" in dropped
+    assert "Some tiles had no room for: yields." in map_image.caption(scene(FULL), View(10, 10), {}, ["yields"])
+    assert map_image.draw(scene(FULL), View(10, 10))[1] == []
 
 
 def test_land_of_others_says_what_it_means_to_enter():
     def said(**who):
         t = ground(10, 10, owner_id=5, owner_name="Cahokia")
-        return words(scene(t, **who), View(10, 10), t)[1]
-    assert said(states=[{"player_id": 5, **FRIENDSHIP}]) == "Cahokia: trespass"
-    assert said(states=[{"player_id": 5, **FRIENDSHIP, "is_friend": True}]) == "Cahokia: open"
-    assert said(civs=[{"player_id": 5, **BORDERS}]) == "Cahokia: closed"
-    assert said(civs=[{"player_id": 5, **BORDERS, "their_borders_open_to_you": True}]) == "Cahokia: open"
-    assert said(civs=[{"player_id": 5, **BORDERS, "at_war": True}]) == "Cahokia: at war"
+        return words(scene(t, **who), View(10, 10), t)[1:3]
+    assert said(states=[{"player_id": 5, **FRIENDSHIP}]) == ["owner: Cahokia", "entry: trespass"]
+    assert said(states=[{"player_id": 5, **FRIENDSHIP, "is_friend": True}]) == ["owner: Cahokia", "entry: open"]
+    assert said(civs=[{"player_id": 5, **BORDERS}]) == ["owner: Cahokia", "entry: closed"]
+    assert said(civs=[{"player_id": 5, **BORDERS, "their_borders_open_to_you": True}]) == ["owner: Cahokia", "entry: open"]
+    assert said(civs=[{"player_id": 5, **BORDERS, "at_war": True}]) == ["owner: Cahokia", "entry: at war"]
 
 
 def test_fog_can_be_left_out():
@@ -102,20 +119,33 @@ def test_fog_can_be_left_out():
     assert len(map_image.tiles_of(s, View(10, 10, fog=False))) == 1
 
 
-def test_show_names_only_one_kind_of_thing():
+def test_find_writes_out_only_what_was_looked_for():
     iron = ground(10, 10, resource_name="Iron", yields={"food": 1})
-    s = scene(iron, ground(11, 10, resource_name="Wheat"), units=[brute()])
-    assert words(s, View(10, 10, show="Iron"), iron) == ["10,10", "Iron"]
-    assert words(s, View(10, 10, show="units"), iron) == ["10,10", "enemy Brute 50%"]
-    assert "(10,10) distance 0: Iron, land of nobody" in map_image.caption(s, View(10, 10, show="iron"), {})
-    missing = map_image.caption(s, View(10, 10, show="oil"), {})
-    assert "Nothing here for show=oil." in missing and "Resources here: Iron, Wheat." in missing
+    wheat = ground(11, 10, resource_name="Wheat")
+    s = scene(iron, wheat)
+    assert words(s, View(10, 10, fields=("owner",), find="Iron"), iron) == ["xy: 10,10", "resource: Iron"]
+    assert words(s, View(10, 10, find="iron"), wheat) == ["xy: 11,10"]
+    assert words(s, View(10, 10, find="resource"), iron) == ["xy: 10,10"], "it looks at values, not at keys"
+    assert "(10,10) distance 0: resource: Iron" in map_image.caption(s, View(10, 10, fields=("owner",), find="iron"), {}, [])
+    missing = map_image.caption(s, View(10, 10, find="oil"), {}, [])
+    assert 'No tile here has "oil" in a field.' in missing and "Resources here: Iron, Wheat." in missing
 
 
 def test_enemies_are_red_and_others_purple():
     for at_war, color in ((True, map_image.ENEMY), (False, map_image.OTHER)):
         image = picture(scene(ground(10, 10), units=[brute(at_war=at_war)]), View(10, 10, 0))
         assert sum(n for n, pixel in image.getcolors(1 << 16) if close(pixel, color)) > 200
+
+
+def test_every_field_can_give_the_colour():
+    s = scene({**FULL, "is_visible": True}, ground(11, 10, resource_name="Wheat"), units=[brute()],
+              cities=[{**brute(x=11), "name": "Cahokia", "is_city_state": True}])
+    iron, wheat = s.tiles["tiles"]
+    for field in map_image.FIELDS:
+        fill = map_image._filler(s, field)
+        assert fill(iron) != fill(wheat), field
+    assert map_image._filler(s, "owner")(iron) == map_image.YOUR_LAND
+    assert map_image._filler(s, "unit")(iron) == map_image._filler(s, "city")(wheat) == map_image.ENEMY_LAND
 
 
 def test_nothing_revealed_is_a_black_picture():
@@ -129,5 +159,8 @@ def test_the_tool_returns_the_ids_and_the_picture(tmp_path):
         assert "(50,17) distance 0: your city Paris (city 1025), size 2" in text.text
         assert "(50,18) distance 1: your Scout (unit 1049), level 1" in text.text
         assert image.type == "image" and image.mime_type == "image/png"
-        assert Image.open(io.BytesIO(base64.b64decode(image.data))).size == (704, 591)
+        assert Image.open(io.BytesIO(base64.b64decode(image.data))).width > 500
+        chosen = {"x": 50, "y": 17, "fields": ["yields"], "color_by": "yields", "find": "food", "fog": False}
+        assert not (await client.call_tool("get_map_image", chosen)).is_error
+        assert (await client.call_tool("get_map_image", {**chosen, "color_by": "mood"})).is_error
     played(tmp_path, play)

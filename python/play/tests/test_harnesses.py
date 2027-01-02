@@ -8,15 +8,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import dataclasses
-import io
 import json
 import os
 import shutil
 import sys
 
 import pytest
-from PIL import Image
 
+from game_server import map_image
 from game_server.server import GameServer, build_mcp
 from play import harness, player
 from play.driver import Options, Run
@@ -131,13 +130,19 @@ def pictures(part) -> list[bytes]:
 
 @pytest.mark.parametrize("who", PLAYERS, indirect=True)
 def test_the_picture_of_the_map_reaches_the_model(monkeypatch, tmp_path, ports, who):  # noqa: F811
+    drawn, draw = [], map_image.draw
+
+    def keep(*args):
+        drawn.append(draw(*args)[0])
+        return drawn[-1], []
+    monkeypatch.setattr(map_image, "draw", keep)
     model = StandInModel(look=True)
     assert play(monkeypatch, tmp_path, ports, who, model, last_turn=14)["outcome"] == "finished"
     seen = pictures(model.played()[-1])
     assert len(seen) == 1, "one picture, and it stays in the conversation"
     assert json.dumps(model.played()[-1]).count("iVBORw0K") == 1
-    # 2 tiles around (50,17), 128 pixels each. A harness that resized it would blur the text.
-    assert Image.open(io.BytesIO(seen[0])).size == (704, 591)
+    # A harness that resized it would blur the text, and send another file.
+    assert seen == drawn
 
 
 def asked_for_summary(request) -> bool:
