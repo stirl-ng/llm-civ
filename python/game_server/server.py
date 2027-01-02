@@ -53,6 +53,7 @@ class GameServer:
         self._player_id = player_id
         self.turn_wait = turn_wait
         self.stop_at_turn: Optional[int] = None  # the run ends here, before the game does
+        self.closed: Optional[str] = None  # set to end the run now; the agent reads it
         self._turn_code = (-1, "")
         self._calls = asyncio.Lock()
 
@@ -71,6 +72,8 @@ class GameServer:
         """What to tell the agent when there is nothing left to play, else None."""
         if self.state.game_over:
             return self.result()
+        if self.closed:
+            return self.closed
         if self.stop_at_turn is not None and self.state.default_player is not None:
             turn = self.player.active_turn
             if turn is not None and turn >= self.stop_at_turn:

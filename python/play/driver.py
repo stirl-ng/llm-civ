@@ -39,6 +39,7 @@ class Options:
     save: Optional[str] = None  # file name of a modded save; None starts a new game
     new_game: NewGame = field(default_factory=NewGame)
     stop_at_turn: Optional[int] = None
+    stop_below_benchmarks: bool = False  # end a test run that still falls short 10 turns after it first did
     tool_set: str = "all"  # the name of this set of tools in the results
     without: tuple[str, ...] = ()  # game tools that the agent does not get, to compare tool sets
     game_port: int = 8770
@@ -64,6 +65,11 @@ class Run:
         self.sessions: list[dict[str, Any]] = []
         self.restarts: list[dict[str, Any]] = []
         self.turn = -1  # the highest turn reached
+        self.failure: Any = None  # the scorecard's verdict while the run is below its benchmarks
+        if options.stop_below_benchmarks:
+            from scorecard.checkup import judge  # only this option needs the scorecard
+
+            self._judge = judge
 
     async def play(self) -> dict[str, Any]:
         """Play until the game is over, the turn limit, or a failure. Return the result."""
@@ -90,6 +96,8 @@ class Run:
                 outcome, reason = "finished", "the game is over"
             elif server in done:
                 outcome, reason = "failed", "the Game Server stopped"
+            elif self.failure and self.failure.hopeless:
+                outcome, reason = "stopped", str(self.failure)
             else:
                 outcome, reason = "stopped", f"reached turn {self.turn}"
         except (GaveUp, CivError) as e:
@@ -115,6 +123,9 @@ class Run:
                     self.turn = active
                     logger.info("Turn %s", active)
                     await self._log_standings()
+                    if self.options.stop_below_benchmarks and await self._hopeless():
+                        self.game.closed = f"This run stops at turn {active}, so your part is done. There is nothing more to play."
+                        return
                     if self.options.stop_at_turn is not None and active >= self.options.stop_at_turn:
                         return
             await state.wait_change(60)
@@ -125,6 +136,21 @@ class Run:
             await self.game.bridge.request({"type": "get_demographics"})
         except BridgeError as e:
             logger.warning("No standings for turn %s: %s", self.turn, e)
+
+    async def _hopeless(self) -> bool:
+        """Compare the run with the benchmarks. It gets time to show how the failure develops."""
+        log, state = self.game.log.path(), self.game.state
+        try:
+            failure = await asyncio.to_thread(self._judge, log, self.options.new_game.speed, state.default_player)
+        except Exception:  # a broken verdict must not end a good run
+            logger.exception("No verdict on turn %s", self.turn)
+            return False
+        if failure and not self.failure:
+            logger.warning("Below the benchmarks since turn %s: %s", failure.since, failure)
+        elif self.failure and not failure:
+            logger.info("Above the benchmarks again on turn %s", self.turn)
+        self.failure = failure
+        return bool(failure and failure.hopeless)
 
     async def _keep_game(self) -> None:
         settings = self._first_settings()
@@ -243,6 +269,7 @@ class Run:
             "options": asdict(self.options),
             "sessions": self.sessions,
             "restarts": self.restarts,
+            "below_benchmarks": {"since": self.failure.since, "reason": str(self.failure)} if self.failure else None,
         }
         (self.folder / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         return result

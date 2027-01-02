@@ -21,6 +21,10 @@ def main() -> int:
     parser.add_argument("--model", help="model name for the harness (default: the harness's own)")
     parser.add_argument("--save", help="modded save to load, such as dlltest_base.Civ5Save (default: a new game)")
     parser.add_argument("--stop-at-turn", type=int, help="end the run at this turn")
+    parser.add_argument(
+        "--stop-below-benchmarks", action="store_true",
+        help="end a test run that still falls short 10 turns after it first did",
+    )
     parser.add_argument("--world", default=defaults.world)
     parser.add_argument("--speed", default=defaults.speed)
     parser.add_argument("--difficulty", default=defaults.difficulty)
@@ -40,6 +44,7 @@ def main() -> int:
 
     options = Options(
         harness=args.harness, model=args.model, save=args.save, stop_at_turn=args.stop_at_turn,
+        stop_below_benchmarks=args.stop_below_benchmarks,
         game_port=args.game_port, mcp_port=args.mcp_port,
         tool_set=args.tool_set or "all", without=tuple(args.without),
         new_game=NewGame(
