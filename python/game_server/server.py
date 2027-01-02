@@ -13,10 +13,10 @@ import time
 from typing import Any, Literal, Optional
 
 from mcp.server import MCPServer
-from mcp.server.mcpserver import Context
+from mcp.server.mcpserver import Context, Image
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import screens, views
+from . import map_image, screens, views
 from .bridge import Bridge, BridgeError, Message
 from .game_log import LOG_DIR, GameLog
 from .memory import Memory
@@ -646,6 +646,44 @@ def build_mcp(game: GameServer) -> MCPServer:
         cities = await game.ask("get_cities", player_id=game.player_id)
         others = screens.foreign_by_tile(await game.ask("get_foreign_presence"))
         return views.map_region(tiles, units, cities, others, x, y, max(0, min(radius, 12)))
+
+    @tool
+    async def get_map_image(
+        x: int, y: int, radius: int = 3, fields: Optional[list[map_image.Field]] = None, color_by: map_image.Field = "terrain",
+        find: str = "", fog: bool = True,
+    ) -> list:
+        """A picture of the revealed map around a position, north up, with a list of the units and cities in it and their IDs.
+
+        Each tile has its coordinate x,y as the heading, then "key: value" lines. What it does not have is not written.
+        fields: which lines to write. The default is owner, unit, city, improvement and terrain. From radius 5 on it is
+          owner, unit and city, because more tiles leave less room for each. Your list replaces the default, so name
+          everything you want, as in ["owner", "unit", "resource", "yields"]. The coordinate and "fog: yes" are always there.
+          owner: "owner: Cahokia", "entry: trespass". entry is there for others' land: open, closed (your units cannot
+            enter), trespass (they can, and it costs influence with that city-state) or at war.
+          unit: "unit: Roman Archer"
+          city: "city: St. Petersburg, size 2"
+          improvement: "improvement: Mine", "route: road"
+          terrain: "terrain: plains hills", "feature: forest", "river: yes"
+          resource: "resource: 4 Horses"
+          yields: "yields: 2F 1P". F food, P production, G gold, S science, C culture, Fa faith.
+          unit_stats: "HP 78, moves 2/2, level 1" for your units, "HP 71, strength 9, ranged 9" for others'.
+        color_by: the field that gives the tiles their colour. For terrain: green grass, yellow plains, pale sand desert,
+          grey-green tundra, white snow, light blue coast, darker blue ocean, grey mountain. Borders, units and cities are blue for yours, red for those
+          at war with you, and purple for others.
+        find: writes out only the tiles that have this in any field, such as iron, Cahokia or archer.
+        fog: true includes the tiles that are not in sight now, as you last saw them, in a greyer colour. false leaves them
+          out. Black is unexplored, or left out.
+        radius: up to 17."""
+        view = map_image.View(x, y, radius, tuple(fields or ()), color_by, find, fog)
+        scene = map_image.Scene(
+            tiles=await game.ask("get_visible_tiles"), units=await game.ask("get_units", player_id=game.player_id),
+            cities=await game.ask("get_cities", player_id=game.player_id), foreign=await game.ask("get_foreign_presence"),
+            diplomacy=await game.ask("get_diplomacy"), player_id=game.player_id,
+            empire=(game.state.game_start or {}).get("civilization", ""),
+        )
+        picture, left_out = map_image.draw(scene, view)
+        text = map_image.caption(scene, view, left_out)
+        return [text, Image(data=picture, format="png")]
 
     # --- Diplomacy, religion, events ------------------------------------------
 

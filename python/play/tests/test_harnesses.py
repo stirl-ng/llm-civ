@@ -6,6 +6,7 @@ Run this after an update of a harness: a changed default would otherwise change 
 from __future__ import annotations
 
 import asyncio
+import base64
 import dataclasses
 import json
 import os
@@ -14,6 +15,7 @@ import sys
 
 import pytest
 
+from game_server import map_image
 from game_server.server import GameServer, build_mcp
 from play import harness, player
 from play.driver import Options, Run
@@ -111,6 +113,36 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
     first["input"] = [m for m in first.get("input") or [] if m.get("type") != "additional_tools"]
     extra = len(json.dumps(first)) - len(INSTRUCTIONS)
     assert extra < 5000, f"{extra} characters that are not ours"
+
+
+def pictures(part) -> list[bytes]:
+    """The images that the model gets as images. The same data inside a text would only cost tokens."""
+    if isinstance(part, list):
+        return [found for item in part for found in pictures(item)]
+    if not isinstance(part, dict):
+        return []
+    if part.get("type") == "image":
+        return [base64.b64decode(part["source"]["data"])]
+    if part.get("type") == "input_image":
+        return [base64.b64decode(part["image_url"].split("base64,")[1])]
+    return pictures(list(part.values()))
+
+
+@pytest.mark.parametrize("who", PLAYERS, indirect=True)
+def test_the_picture_of_the_map_reaches_the_model(monkeypatch, tmp_path, ports, who):  # noqa: F811
+    drawn, draw = [], map_image.draw
+
+    def keep(*args):
+        drawn.append(draw(*args)[0])
+        return drawn[-1], []
+    monkeypatch.setattr(map_image, "draw", keep)
+    model = StandInModel(look=True)
+    assert play(monkeypatch, tmp_path, ports, who, model, last_turn=14)["outcome"] == "finished"
+    seen = pictures(model.played()[-1])
+    assert len(seen) == 1, "one picture, and it stays in the conversation"
+    assert json.dumps(model.played()[-1]).count("iVBORw0K") == 1
+    # A harness that resized it would blur the text, and send another file.
+    assert seen == drawn
 
 
 def asked_for_summary(request) -> bool:

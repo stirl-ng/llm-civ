@@ -41,6 +41,34 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 | A 60-turn game (Sonnet in Pi) worked out hex neighbours by hand in most fights, sometimes wrongly | Every line of an own unit names the enemies next to it and two tiles away |
 | In the same game it was unsure whether healing or a promotion ends the turn, and got no reason for a refused upgrade | The tools say what healing and promotions cost, and `get_unit_actions` says why an upgrade is not possible |
 
+## The map as a picture
+
+`get_map_image` draws the map from the game's data (`game_server/map_image.py`), so nothing changes on the screen. `get_map` has the same tiles as text.
+
+What duke decided after seeing the first versions (2027-01-02):
+
+- **Words, no symbols.** Each tile is written as YAML-like "key: value" lines, such as `yields: 1F 1P`, centred under the coordinate, which is the heading. What a tile does not have is not written, and names are short, so that it does not get wordy.
+- **Civilizations by name.** "Russian Archer", not "your Archer". The text that comes along says which civilization is yours. The DLL gives no adjective, so `map_image.py` has a table. City-states keep their name.
+- **A simple default.** Owner, unit, city, improvement, terrain and the coordinate, which is about what a person sees at a glance. Resources, yields and unit details (`unit_stats`: HP, moves left and level for your units, HP and strength for others') come only when asked for, also in the text. The tool's description has an example of each field. There is no "all", because that is too much.
+- **The model chooses.** `fields` says which lines to write, `color_by` which field gives the colour (terrain by default), and `find` writes out only the tiles that have a word such as iron.
+- **Whose land it is matters**, because models trespass by accident. In the 60-turn game two units stood in the land of a city-state, on four turns in all. So others' land has a line on what entering means: open, closed, trespass or at war.
+- **Fog in words.** A tile that is not in sight says `fog: yes`. `fog=false` leaves such tiles out.
+
+| Picture, from turn 35 of that game | Claude | GPT |
+|---|---|---|
+| Radius 3, the default | 1,548 tokens | 1,460 |
+| The same with owner, unit, unit details, resource and yields | 1,628 | 1,505 |
+| Radius 4, the default | 2,244 | 2,052 |
+| All that was known, with owner, units and cities (the default from radius 5 on) | 2,809 | 2,595 |
+| The same, `find=iron` | 2,450 | 2,219 |
+
+- Token counts follow from the size: 28-pixel patches for Claude, 32-pixel patches times 1.2 for GPT-6 (the figure for `gpt-6-astra`, not checked for other models).
+- Tiles are as small as their text allows, and the price stays near 3,000 tokens at most, except for very large areas. Where that leaves no room, the coordinates get the size of the other lines, and then a tile loses its least important lines and shows "...", and the text that comes along names the fields that are missing.
+- Claude Code and Pi pass the picture on unchanged up to 2000 pixels, and shrink a wider one to JPEG. So no picture is wider.
+- In Codex, GPT calls tools from a script, and gets a picture only if the script says `image(...)`. Codex tells it so. With `text(...)` it gets the data as letters, which is useless and long.
+- Units and cities with their IDs, and the owners of the land, come along as text, because reading a position off a picture can go wrong.
+- Whether the picture makes the play better is not known yet. `--without get_map_image` gives the other side of a comparison.
+
 ## Checking a change
 
 - `python -m pytest game_server play` covers the text. `play/tests/test_harnesses.py` checks that each installed harness really sends the instructions.
