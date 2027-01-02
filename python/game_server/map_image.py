@@ -14,7 +14,7 @@ from typing import Literal, Optional, get_args
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from .views import FEATURE, ROUTE, Message, clean, hex_distance, wrap_width
+from .views import FEATURE, ROUTE, Message, clean, hex_distance, moves, wrap_width
 
 # Claude counts an image in patches of 28 x 28 pixels, GPT in 32 x 32, so the size is the price. The hexagons are as
 # small as the writing on them allows. When there is too much for PATCHES, tiles lose lines and say so with "...".
@@ -24,17 +24,31 @@ MAX_WIDTH = 2000  # Claude Code and Pi shrink a picture wider than this, and tha
 MAX_RADIUS = 17
 MAX_COLUMNS = 35  # so many of the smallest hexagons fit the width
 FONTS = (12, 10.5, 9)  # the largest that leaves room for everything
+HEADING = 1.6  # the coordinate, next to the other lines
 LINE = 1.24  # from one line to the next, in font sizes
 SMOOTH = 2  # drawn this much larger, then reduced, for clean edges
 
 # What a tile can say, the most important first. The coordinate and the fog are always there.
-Field = Literal["owner", "unit", "city", "resource", "improvement", "terrain", "yields"]
+Field = Literal["owner", "unit", "city", "resource", "improvement", "terrain", "yields", "unit_stats"]
 FIELDS: tuple[Field, ...] = get_args(Field)
 WIDE_FIELDS: tuple[Field, ...] = ("owner", "unit", "city")  # with the coordinate, all that stays readable on many tiles
 WIDE = 5  # the radius from which that is the default
 
 GROUND = {0: "grass", 1: "plains", 2: "desert", 3: "tundra", 4: "snow", 5: "coast", 6: "ocean", 7: "mountain"}
 YIELD_LETTER = {"food": "F", "production": "P", "gold": "G", "science": "S", "culture": "C", "faith": "Fa"}
+
+# The DLL names a civilization, as in "Russia" and "The Aztecs", but does not give the adjective.
+ADJECTIVE = {
+    "America": "American", "Arabia": "Arabian", "Assyria": "Assyrian", "Austria": "Austrian", "Aztecs": "Aztec",
+    "Babylon": "Babylonian", "Barbarians": "Barbarian", "Brazil": "Brazilian", "Byzantium": "Byzantine",
+    "Carthage": "Carthaginian", "Celts": "Celtic", "China": "Chinese", "Denmark": "Danish", "Egypt": "Egyptian",
+    "England": "English", "Ethiopia": "Ethiopian", "France": "French", "Germany": "German", "Greece": "Greek",
+    "Huns": "Hunnic", "Inca": "Incan", "India": "Indian", "Indonesia": "Indonesian", "Iroquois": "Iroquois",
+    "Japan": "Japanese", "Korea": "Korean", "Maya": "Mayan", "Mongolia": "Mongolian", "Morocco": "Moroccan",
+    "Netherlands": "Dutch", "Ottomans": "Ottoman", "Persia": "Persian", "Poland": "Polish", "Polynesia": "Polynesian",
+    "Portugal": "Portuguese", "Rome": "Roman", "Russia": "Russian", "Siam": "Siamese", "Spain": "Spanish",
+    "Sweden": "Swedish", "Venice": "Venetian", "Zulus": "Zulu",
+}
 
 UNEXPLORED = "#26262b"
 FOG, FOG_SHARE = "#77777d", 0.45  # how far a tile in fog goes to this grey
@@ -60,6 +74,7 @@ class Line:
     field: str
     texts: Texts
     label: Optional[str] = None  # the colour behind it
+    scale: float = 1  # the size of the text, next to an ordinary line
 
 
 @dataclass
@@ -72,6 +87,7 @@ class Scene:
     foreign: Message
     diplomacy: Message
     player_id: int
+    empire: str = ""  # as game_start has it: "Russian Empire"
     wrap: int = field(init=False)
     known: dict[tuple[int, int], Message] = field(init=False)
 
@@ -91,8 +107,19 @@ class Scene:
                 return "at war" if s["at_war"] else "open" if s["is_friend"] or s["is_ally"] else "trespass"
         return "not met"
 
+    def you(self) -> str:
+        """The adjective of the player's own civilization."""
+        name = next((t["owner_name"] for t in self.known.values() if t.get("owner_id") == self.player_id and "owner_name" in t), "")
+        return adjective(name) if name else clean(self.empire).removesuffix(" Empire") or "Your"
+
     def owner_name(self, t: Message) -> str:
         return clean(t["owner_name"]) if "owner_name" in t else f"player {t['owner_id']}"
+
+
+def adjective(name: str) -> str:
+    """"Roman" for Rome. A city-state, or a civilization of another mod, keeps its name."""
+    short = clean(name).removeprefix("The ")
+    return ADJECTIVE.get(short, short)
 
 
 @dataclass
@@ -147,7 +174,8 @@ def caption(scene: Scene, view: View, others: dict[tuple[int, int], list[str]], 
     """
     there = _things(scene)
     shown = [(hex_distance(view.x, view.y, column, row), t) for column, row, t in tiles_of(scene, view)]
-    lines = [f"Tiles within {view.radius} of ({view.x},{view.y})" + ("." if view.fog else ", only those in sight now.")]
+    lines = [f"Tiles within {view.radius} of ({view.x},{view.y})" + ("." if view.fog else ", only those in sight now.")
+             + f" The {scene.you()} units, cities and land are yours."]
     if left_out:
         lines.append(
             f'Some tiles had no room for: {", ".join(left_out)}. They show "...". Fewer fields or a smaller radius make room.')
@@ -158,10 +186,10 @@ def caption(scene: Scene, view: View, others: dict[tuple[int, int], list[str]], 
     written = {(t["x"], t["y"]): distance for distance, t in shown if _found(view, _all_lines(scene, t, there))}
     here: list[tuple[tuple[int, int], str]] = []
     if "city" in view.fields:
-        here += [((i["x"], i["y"]), f"your city {clean(i['name'])} (city {i['id']}), size {i['population']}")
+        here += [((i["x"], i["y"]), f"{scene.you()} city {clean(i['name'])} (city {i['id']}), size {i['population']}")
                  for i in scene.cities["cities"]]
     if "unit" in view.fields:
-        here += [((i["x"], i["y"]), f"your {clean(i['unit_type_name'])} (unit {i['id']}), level {i['level']}")
+        here += [((i["x"], i["y"]), f"{scene.you()} {clean(i['unit_type_name'])} (unit {i['id']}), {_own_stats(i)}")
                  for i in scene.units["units"]]
     for place, texts in others.items():
         cities = sum(1 for i in scene.foreign["cities"] if (i["x"], i["y"]) == place)  # they come first
@@ -170,7 +198,7 @@ def caption(scene: Scene, view: View, others: dict[tuple[int, int], list[str]], 
     if view.find:
         for _, t in shown:
             if (t["x"], t["y"]) in written:
-                about = [line.texts[0] for line in _lines(scene, view, t, there) if line.field not in ("coordinate", "unit", "city")]
+                about = [line.texts[0] for line in _lines(scene, view, t, there) if line.field in FIELDS and line.field not in ("unit", "unit_stats", "city")]
                 here += [((t["x"], t["y"]), ", ".join(about))] if about else []
     rows = sorted((written[place], *place, text) for place, text in here if place in written)
     lines += [f"({column},{row}) distance {distance}: {text}" for distance, column, row, text in rows]
@@ -197,13 +225,14 @@ class _Canvas:
     def line(self, points: list[Point], fill, width: float) -> None:
         self.draw.line([(x * SMOOTH, y * SMOOTH) for x, y in points], fill=fill, width=round(width * SMOOTH), joint="curve")
 
-    def text(self, x: float, y: float, text: str, size: float, label: Optional[str] = None) -> None:
+    def text(self, x: float, y: float, text: str, size: float, label: Optional[str] = None, bold: bool = False) -> None:
         """Dark text, or white text on a label of this colour."""
         x, y = x * SMOOTH, y * SMOOTH
         if label:
             half, high = (_length(text) * size / 2 + 3) * SMOOTH, size * 0.62 * SMOOTH
             self.draw.rounded_rectangle([x - half, y - high, x + half, y + high], 3 * SMOOTH, fill=label)
-        self.draw.text((x, y), text, font=ImageFont.load_default(size * SMOOTH), fill="white" if label else INK, anchor="mm")
+        self.draw.text((x, y), text, font=ImageFont.load_default(size * SMOOTH), fill="white" if label else INK, anchor="mm",
+                       stroke_width=size * SMOOTH * 0.03 if bold else 0)
 
     def png(self) -> bytes:
         width, height = self.image.size
@@ -235,20 +264,24 @@ def _length(text: str) -> float:
     return ImageFont.load_default(100).getlength(text) / 100
 
 
-def _rooms(count: int, font: float, across: float) -> list[tuple[float, float]]:
-    """(how far below the middle, how wide) for each of `count` lines in a hexagon."""
+def _rooms(lines: list[Line], font: float, across: float) -> list[tuple[float, float]]:
+    """(how far below the middle, how wide) for each of the lines in a hexagon."""
     size = across / math.sqrt(3)
-    downs = [font * LINE * (i - (count - 1) / 2) for i in range(count)]
+    downs, top = [], -sum(line.scale for line in lines) / 2
+    for line in lines:
+        downs.append(font * LINE * (top + line.scale / 2))
+        top += line.scale
     # A hexagon is as wide as `across` in its middle half, and narrows to a point above and below.
-    return [(down, across - 8 - 2 * math.sqrt(3) * max(0.0, abs(down) + font * 0.4 - size / 2)) for down in downs]
+    return [(down, across - 8 - 2 * math.sqrt(3) * max(0.0, abs(down) + font * line.scale * 0.4 - size / 2))
+            for line, down in zip(lines, downs)]
 
 
 SHORTEST = 3  # the last of the texts of a line. A line with fewer texts stays at its own last
 
 
 def _fits(lines: list[Line], font: float, across: float, short: int) -> bool:
-    rooms = _rooms(len(lines), font, across)
-    return all(_length(line.texts[min(short, len(line.texts) - 1)]) * font + (6 if line.label else 0) <= width
+    rooms = _rooms(lines, font, across)
+    return all(_length(line.texts[min(short, len(line.texts) - 1)]) * font * line.scale + (6 if line.label else 0) <= width
                for line, (_, width) in zip(lines, rooms))
 
 
@@ -277,6 +310,8 @@ def draw(scene: Scene, view: View) -> tuple[bytes, list[str]]:
     left, right = min(s[0] for s in shown), max(s[0] for s in shown)
     bottom, top = min(s[1] for s in shown), max(s[1] for s in shown)
     across, font = _layout(right - left + 1, top - bottom + 1, written)
+    if any(_squeeze(lines, font, across)[1] for lines in written):  # no heading, so that fewer lines have to go
+        written = [[replace(line, scale=1) for line in lines] for lines in written]
     size = across / math.sqrt(3)
     c = _Canvas(*_picture_size(right - left + 1, top - bottom + 1, across))
 
@@ -303,9 +338,11 @@ def draw(scene: Scene, view: View) -> tuple[bytes, list[str]]:
         cx, cy = center(column, row)
         kept, dropped = _squeeze(lines, font, across)
         left_out |= dropped
-        for line, (down, width) in zip(kept, _rooms(len(kept), font, across)):
-            room = (width - (6 if line.label else 0)) / font
-            c.text(cx, cy + down, next((text for text in line.texts if _length(text) <= room), line.texts[-1]), font, line.label)
+        for line, (down, width) in zip(kept, _rooms(kept, font, across)):
+            high = font * line.scale
+            room = (width - (6 if line.label else 0)) / high
+            text = next((text for text in line.texts if _length(text) <= room), line.texts[-1])
+            c.text(cx, cy + down, text, high, line.label, bold=line.field == "coordinate")
     return c.png(), [name for name in FIELDS if name in left_out]
 
 
@@ -355,31 +392,38 @@ def _things(scene: Scene) -> dict[tuple[int, int], list[Line]]:
     """Cities and units on each tile, cities first, then fighting units."""
     there: dict[tuple[int, int], list[Line]] = {}
 
-    def add(field: Field, i: Message, whose: str, what: str, shade: str) -> None:
-        line = Line(field, (f"{field}: {whose} {what}", f"{field}: {what}", what.replace(", size", "")), shade)
-        there.setdefault((i["x"], i["y"]), []).append(line)
+    def add(field: Field, i: Message, shade: str, *texts: str) -> None:
+        there.setdefault((i["x"], i["y"]), []).append(Line(field, texts, shade))
 
-    def side(i: Message) -> tuple[str, str]:
-        return ("enemy", ENEMY) if i["at_war"] else (clean(i["owner_name"]).removeprefix("The "), OTHER)
+    def city(i: Message, shade: str) -> None:
+        name, size = clean(i["name"]), i.get("population")  # no size for a foreign city in fog
+        add("city", i, shade, *([f"city: {name}, size {size}", f"city: {name} {size}", f"{name} {size}"] if size else
+                                [f"city: {name}", f"city: {name}", name]))
+
+    def unit(i: Message, shade: str, whose: str, name: str, stats: str) -> None:
+        name = clean(name)
+        add("unit", i, shade, f"unit: {whose} {name}", f"{whose} {name}", name)
+        add("unit_stats", i, shade, stats)
+
+    def shade_of(i: Message) -> str:
+        return ENEMY if i["at_war"] else OTHER
+
+    def fighters_first(units: list[Message]) -> list[Message]:
+        return sorted(units, key=lambda u: not u["is_combat_unit"])
 
     for i in scene.cities["cities"]:
-        add("city", i, "your", f"{clean(i['name'])}, size {i['population']}", YOURS)
+        city(i, YOURS)
     for i in scene.foreign["cities"]:
-        whose, shade = side(i)
-        name = clean(i["name"]) + (f", size {i['population']}" if "population" in i else "")  # not for a city in fog
-        if i.get("is_city_state"):
-            whose = "enemy city-state" if i["at_war"] else "city-state"
-        add("city", i, whose, name, shade)
-    for i in sorted(scene.units["units"], key=lambda u: not u["is_combat_unit"]):
-        add("unit", i, "your", clean(i["unit_type_name"]) + (f" L{i['level']}" if i["is_combat_unit"] else "") + _health(i), YOURS)
-    for i in sorted(scene.foreign["units"], key=lambda u: not u["is_combat_unit"]):
-        whose, shade = side(i)
-        add("unit", i, whose, clean(i["name"]) + _health(i), shade)
+        city(i, shade_of(i))
+    for i in fighters_first(scene.units["units"]):
+        unit(i, YOURS, scene.you(), i["unit_type_name"], _own_stats(i))
+    for i in fighters_first(scene.foreign["units"]):
+        unit(i, shade_of(i), adjective(i["owner_name"]), i["name"], _foreign_stats(i))
     return there
 
 
 def _has(view: View, line: Line) -> bool:
-    return bool(view.find) and view.find in line.texts[0].split(": ", 1)[1].lower()
+    return bool(view.find) and view.find in line.texts[0].split(": ", 1)[-1].lower()
 
 
 def _found(view: View, lines: list[Line]) -> bool:
@@ -389,7 +433,7 @@ def _found(view: View, lines: list[Line]) -> bool:
 def _lines(scene: Scene, view: View, t: Message, there: dict[tuple[int, int], list[Line]]) -> list[Line]:
     """What the tile says, from top to bottom. The first line is its coordinate."""
     at = f"{t['x']},{t['y']}"
-    first = [Line("coordinate", (f"xy: {at}",) * 3 + (at,))] + ([] if t["is_visible"] else [Line("coordinate", ("fog: yes",) * 3 + ("fog",))])
+    first = [Line("coordinate", (at,), scale=HEADING)] + ([] if t["is_visible"] else [Line("fog", ("fog: yes",) * 3 + ("fog",))])
     lines = _all_lines(scene, t, there)
     if view.find:  # what was looked for stands out
         lines = [replace(line, label=line.label or INK) if _has(view, line) else line for line in lines]
@@ -400,7 +444,7 @@ def _all_lines(scene: Scene, t: Message, there: dict[tuple[int, int], list[Line]
     lines = []
     if "owner_id" in t:
         access, name = scene.access(t["owner_id"]), scene.owner_name(t)
-        lines.append(Line("owner", (f"owner: {name}" + (" (you)" if access == "yours" else ""), f"owner: {name}", f"owner: {name}", name)))
+        lines.append(Line("owner", (f"owner: {name}",) * 3 + (name,)))
         if access != "yours":
             lines.append(Line("owner", (f"entry: {access}",) * 3 + (access,)))
     lines += there.get((t["x"], t["y"]), [])
@@ -429,8 +473,17 @@ def _resource(t: Message) -> str:
     return (f"{count} " if count > 1 else "") + clean(t["resource_name"])
 
 
-def _health(u: Message) -> str:
-    """Nothing for a unit at full health. The DLL gives hit points for foreign units and damage for the player's own."""
-    full = u["max_hit_points"]
-    left = u.get("hit_points", full - u.get("damage", 0))
-    return f" {max(1, round(100 * left / full))}%" if left < full else ""
+def _own_stats(u: Message) -> str:
+    """HP of 100, for nearly all units. The level only for units that fight, as civilians have none to gain."""
+    stats = f"HP {u['max_hit_points'] - u.get('damage', 0)}, moves {moves(u['moves_remaining'])}/{moves(u['max_moves'])}"
+    if u["is_combat_unit"]:
+        stats += f", level {u['level']}"
+    return stats + (", can be promoted" if u.get("promotion_ready") else "")
+
+
+def _foreign_stats(u: Message) -> str:
+    """What a person sees when they point at the unit."""
+    stats = f"HP {u['hit_points']}"
+    if u["is_combat_unit"]:
+        stats += f", strength {u['strength']}" + (f", ranged {u['ranged_strength']}" if u["ranged_strength"] else "")
+    return stats + (", at war with you" if u["at_war"] and clean(u["owner_name"]) != "Barbarians" else "")

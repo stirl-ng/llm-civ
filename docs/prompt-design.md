@@ -47,20 +47,23 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 
 What duke decided after seeing the first versions (2027-01-02):
 
-- **Words, no symbols.** Each tile is written as YAML-like "key: value" lines, such as `owner: Russia (you)`. What a tile does not have is not written, and names are short, so that it does not get wordy.
+- **Words, no symbols.** Each tile is written as YAML-like "key: value" lines, such as `yields: 1F 1P`, centred under the coordinate, which is the heading. What a tile does not have is not written, and names are short, so that it does not get wordy.
+- **Civilizations by name.** "Russian Archer", not "your Archer". The text that comes along says which civilization is yours. The DLL gives no adjective, so `map_image.py` has a table. City-states keep their name.
+- **Unit details** (`unit_stats`, still a proposal): HP, moves left and level for your units, HP and strength for others'. They add about 80 tokens to the default picture. The list of promotions is not there.
 - **The model chooses.** `fields` says which lines to write, `color_by` which field gives the colour (terrain by default), and `find` writes out only the tiles that have a word such as iron.
 - **Whose land it is matters**, because models trespass by accident. In the 60-turn game two units stood in the land of a city-state, on four turns in all. So others' land has a line on what entering means: open, closed, trespass or at war.
 - **Fog in words.** A tile that is not in sight says `fog: yes`. `fog=false` leaves such tiles out.
 
 | Picture, from turn 35 of that game | Claude | GPT |
 |---|---|---|
-| Radius 3, every field (the default) | 1,968 tokens | 1,815 |
-| Radius 4, every field | 2,484 | 2,256 |
+| Radius 3, every field (the default) | 1,628 tokens | 1,505 |
+| The same without unit details | 1,548 | 1,460 |
+| Radius 4, every field | 2,736 | 2,520 |
 | All that was known, with owner, units and cities (the default from radius 5 on) | 2,809 | 2,595 |
 | The same, `find=iron` | 2,450 | 2,219 |
 
 - Token counts follow from the size: 28-pixel patches for Claude, 32-pixel patches times 1.2 for GPT-6 (the figure for `gpt-6-astra`, not checked for other models).
-- Tiles are as small as their text allows, and the price stays near 3,000 tokens at most, except for very large areas. Where that leaves no room, a tile loses its least important lines and shows "...", and the text that comes along names the fields that are missing.
+- Tiles are as small as their text allows, and the price stays near 3,000 tokens at most, except for very large areas. Where that leaves no room, the coordinates get the size of the other lines, and then a tile loses its least important lines and shows "...", and the text that comes along names the fields that are missing.
 - Claude Code and Pi pass the picture on unchanged up to 2000 pixels, and shrink a wider one to JPEG. So no picture is wider.
 - In Codex, GPT calls tools from a script, and gets a picture only if the script says `image(...)`. Codex tells it so. With `text(...)` it gets the data as letters, which is useless and long.
 - Units and cities with their IDs, and the owners of the land, come along as text, because reading a position off a picture can go wrong.

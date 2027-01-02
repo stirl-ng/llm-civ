@@ -654,12 +654,13 @@ def build_mcp(game: GameServer) -> MCPServer:
     ) -> list:
         """A picture of the revealed map around a position, north up, with a list of the units and cities in it and their IDs.
 
-        Each tile is written out as "key: value" lines. What it does not have is not written.
+        Each tile has its coordinate x,y as the heading, then "key: value" lines. What it does not have is not written.
         fields: which of them to write. The default is all, and from radius 5 on owner, unit and city, because more tiles
-          leave less room for each. The coordinate (xy) and "fog: yes" are always there.
+          leave less room for each. The coordinate and "fog: yes" are always there.
           owner: whose land it is. For others' land, entry says what it means for your units: open, closed (they cannot
             enter), trespass (they can, and it costs influence with that city-state) or at war.
-          unit: with its level (L2) and its health if hurt. city: with its size. resource.
+          unit: with its civilization. unit_stats: HP, and moves left and level for yours, or strength for others'.
+          city: with its size. resource.
           improvement: and the route, a road or railroad. terrain: with the feature, such as forest, and river.
           yields: F food, P production, G gold, S science, C culture, Fa faith.
         color_by: the field that gives the tiles their colour. For terrain: green grass, yellow plains, pale sand desert,
@@ -674,6 +675,7 @@ def build_mcp(game: GameServer) -> MCPServer:
             tiles=await game.ask("get_visible_tiles"), units=await game.ask("get_units", player_id=game.player_id),
             cities=await game.ask("get_cities", player_id=game.player_id), foreign=await game.ask("get_foreign_presence"),
             diplomacy=await game.ask("get_diplomacy"), player_id=game.player_id,
+            empire=(game.state.game_start or {}).get("civilization", ""),
         )
         picture, left_out = map_image.draw(scene, view)
         text = map_image.caption(scene, view, screens.foreign_by_tile(scene.foreign), left_out)

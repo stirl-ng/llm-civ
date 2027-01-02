@@ -30,7 +30,7 @@ def scene(*tiles, units=(), cities=(), civs=(), states=(), width=66, wraps=True)
 
 def brute(**more) -> dict:
     return {"player_id": 63, "owner_name": "Barbarians", "at_war": True, "name": "Brute", "x": 10, "y": 10,
-            "hit_points": 50, "max_hit_points": 100, "is_combat_unit": True, **more}
+            "hit_points": 50, "max_hit_points": 100, "is_combat_unit": True, "strength": 8, "ranged_strength": 0, **more}
 
 
 def picture(s: Scene, view: View) -> Image.Image:
@@ -85,11 +85,24 @@ FULL = ground(
 def test_a_tile_says_it_all_as_keys_and_values():
     s = scene(FULL, units=[brute()])
     assert words(s, View(10, 10), FULL) == [
-        "xy: 10,10", "fog: yes", "owner: France (you)", "unit: enemy Brute 50%", "resource: 2 Iron", "improvement: Mine",
+        "10,10", "fog: yes", "owner: France", "unit: Barbarian Brute", "HP 50, strength 8", "resource: 2 Iron", "improvement: Mine",
         "route: road", "terrain: plains hills", "feature: forest", "river: yes", "yields: 1F 3P"]
     assert words(s, View(10, 10, fields=("resource", "yields")), FULL) == [
-        "xy: 10,10", "fog: yes", "resource: 2 Iron", "yields: 1F 3P"]
-    assert words(s, View(10, 10, 9), FULL) == ["xy: 10,10", "fog: yes", "owner: France (you)", "unit: enemy Brute 50%"]
+        "10,10", "fog: yes", "resource: 2 Iron", "yields: 1F 3P"]
+    assert words(s, View(10, 10, 9), FULL) == ["10,10", "fog: yes", "owner: France", "unit: Barbarian Brute"]
+
+
+def test_units_are_named_by_their_civilization():
+    assert [map_image.adjective(name) for name in ("Rome", "The Aztecs", "St. Petersburg")] == ["Roman", "Aztec", "St. Petersburg"]
+    s = scene(units=[brute(player_id=5, owner_name="Rome", name="Archer", ranged_strength=7)])
+    s.empire = "Russian Empire"
+    mine = {"id": 1, "unit_type_name": "Warrior", "x": 10, "y": 10, "max_hit_points": 100, "damage": 22, "is_combat_unit": True,
+            "moves_remaining": 60, "max_moves": 120, "level": 2, "promotion_ready": True}
+    s.units["units"].append(mine)
+    assert [line.texts[0] for line in map_image._things(s)[10, 10]] == [
+        "unit: Russian Warrior", "HP 78, moves 1/2, level 2, can be promoted",
+        "unit: Roman Archer", "HP 50, strength 8, ranged 7, at war with you"]
+    assert "The Russian units, cities and land are yours." in map_image.caption(s, View(10, 10), {}, [])
 
 
 def test_a_tile_without_room_says_so():
@@ -97,7 +110,7 @@ def test_a_tile_without_room_says_so():
     _, left_out = map_image.draw(scene(*tiles), View(20, 20, 17, map_image.FIELDS))
     assert "yields" in left_out and "owner" not in left_out
     kept, dropped = map_image._squeeze(map_image._lines(scene(FULL), View(10, 10), FULL, {}), 9, 80)
-    assert kept[-1].texts == ("...",) and kept[0].texts[0] == "xy: 10,10" and "yields" in dropped
+    assert kept[-1].texts == ("...",) and kept[0].texts[0] == "10,10" and "yields" in dropped
     assert "Some tiles had no room for: yields." in map_image.caption(scene(FULL), View(10, 10), {}, ["yields"])
     assert map_image.draw(scene(FULL), View(10, 10))[1] == []
 
@@ -123,9 +136,9 @@ def test_find_writes_out_only_what_was_looked_for():
     iron = ground(10, 10, resource_name="Iron", yields={"food": 1})
     wheat = ground(11, 10, resource_name="Wheat")
     s = scene(iron, wheat)
-    assert words(s, View(10, 10, fields=("owner",), find="Iron"), iron) == ["xy: 10,10", "resource: Iron"]
-    assert words(s, View(10, 10, find="iron"), wheat) == ["xy: 11,10"]
-    assert words(s, View(10, 10, find="resource"), iron) == ["xy: 10,10"], "it looks at values, not at keys"
+    assert words(s, View(10, 10, fields=("owner",), find="Iron"), iron) == ["10,10", "resource: Iron"]
+    assert words(s, View(10, 10, find="iron"), wheat) == ["11,10"]
+    assert words(s, View(10, 10, find="resource"), iron) == ["10,10"], "it looks at values, not at keys"
     assert "(10,10) distance 0: resource: Iron" in map_image.caption(s, View(10, 10, fields=("owner",), find="iron"), {}, [])
     missing = map_image.caption(s, View(10, 10, find="oil"), {}, [])
     assert 'No tile here has "oil" in a field.' in missing and "Resources here: Iron, Wheat." in missing
@@ -156,8 +169,8 @@ def test_the_tool_returns_the_ids_and_the_picture(tmp_path):
     async def play(game, dll, client):
         result = await client.call_tool("get_map_image", {"x": 50, "y": 17, "radius": 2})
         text, image = result.content
-        assert "(50,17) distance 0: your city Paris (city 1025), size 2" in text.text
-        assert "(50,18) distance 1: your Scout (unit 1049), level 1" in text.text
+        assert "(50,17) distance 0: French city Paris (city 1025), size 2" in text.text
+        assert "(50,18) distance 1: French Scout (unit 1049), HP 100, moves " in text.text
         assert image.type == "image" and image.mime_type == "image/png"
         assert Image.open(io.BytesIO(base64.b64decode(image.data))).width > 500
         chosen = {"x": 50, "y": 17, "fields": ["yields"], "color_by": "yields", "find": "food", "fog": False}
