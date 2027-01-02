@@ -36,7 +36,6 @@
               "required": [
                 "build_name",
                 "build_type",
-                "improvement_name",
                 "turns"
               ],
               "type": "object"
