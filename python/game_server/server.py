@@ -5,6 +5,7 @@ Each tool is defined once, here. Clients read the schemas from tools/list.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import json
 import secrets
@@ -18,19 +19,21 @@ from mcp.server.mcpserver.exceptions import ToolError
 from . import screens, views
 from .bridge import Bridge, BridgeError, Message
 from .game_log import LOG_DIR, GameLog
+from .memory import Memory
 from .state import GameState, PlayerState
 
 # How often a waiting end_turn reports progress, so clients that reset their
 # tool timeout on progress keep waiting.
 PROGRESS_SECONDS = 15.0
+# Agents send several calls in one message, and some harnesses send those over
+# separate connections. The end of the turn lets the others arrive first.
+END_TURN_DELAY = 0.1
 
-INSTRUCTIONS = """\
-You are playing one civilization in a live game of Civilization V.
-get_briefing shows the current turn. Look around with the get_* tools, act, then call end_turn.
-end_turn waits while the other civilizations move, then returns the briefing for your next turn.
-It needs the code at the end of the briefing, so a turn cannot end before you have seen it.
-Every ID you need (units, cities, technologies, buildings) is printed next to its name in the views.\
-"""
+# For any MCP client. The launcher gives its players fuller instructions (play/harness.py), so this stays short.
+INSTRUCTIONS = "These tools play one civilization in a live game of Civilization V. get_briefing shows the current turn."
+
+CITY_SIGHT = 3  # no city fires farther than this
+ABOUT_SECONDS = 5.0  # game_start follows right after hello
 
 UnitOrder = Literal[
     "skip", "sleep", "fortify", "alert", "heal", "pillage", "auto_explore", "found_city", "delete"
@@ -50,7 +53,11 @@ class GameServer:
         self._player_id = player_id
         self.turn_wait = turn_wait
         self.stop_at_turn: Optional[int] = None  # the run ends here, before the game does
+        self.closed: Optional[str] = None  # set to end the run now; the agent reads it
         self._turn_code = (-1, "")
+        self.memory = Memory()
+        self._max_turns: dict[Optional[int], int] = {}  # by game
+        self._calls = asyncio.Lock()
 
     @property
     def player_id(self) -> int:
@@ -67,6 +74,8 @@ class GameServer:
         """What to tell the agent when there is nothing left to play, else None."""
         if self.state.game_over:
             return self.result()
+        if self.closed:
+            return self.closed
         if self.stop_at_turn is not None and self.state.default_player is not None:
             turn = self.player.active_turn
             if turn is not None and turn >= self.stop_at_turn:
@@ -82,6 +91,16 @@ class GameServer:
         if self._turn_code[0] != turn:
             self._turn_code = (turn, secrets.token_hex(2))
         return self._turn_code[1]
+
+    def in_order(self, fn, last: bool = False):
+        """Run one tool call at a time, in the order of arrival, as a person's clicks do."""
+        @functools.wraps(fn)
+        async def ordered(*args, **kwargs):
+            if last:
+                await asyncio.sleep(END_TURN_DELAY)
+            async with self._calls:  # first come, first served
+                return await fn(*args, **kwargs)
+        return ordered
 
     # --- Commands ----------------------------------------------------------
 
@@ -99,19 +118,84 @@ class GameServer:
             raise ToolError(f"{error.get('code')}: {error.get('message')}")
         return reply
 
+    async def order(self, type_: str, **args: Any) -> Message:
+        """Run a command that changes the game."""
+        self.require_turn()
+        return await self.ask(type_, **args)
+
     async def act(self, type_: str, **args: Any) -> str:
         """Run a command that changes the game, and report what came of it."""
-        self.require_turn()
-        reply = await self.ask(type_, **args)
-        hidden = {"type", "request_id", "session_id", "game_id", "success"}
+        reply = await self.order(type_, **args)
+        hidden = {"type", "request_id", "session_id", "game_id", "success", "player_id", "state_delta"}
         result = {k: v for k, v in reply.items() if k not in hidden}
         return self.with_events(f"Done. {json.dumps(result)}" if result else "Done.")
+
+    async def units(self) -> dict[int, Message]:
+        return {u["id"]: u for u in (await self.ask("get_units", player_id=self.player_id))["units"]}
+
+    async def my_unit(self, unit_id: int) -> Message:
+        # The DLL looks some IDs up across all players and does not check the owner.
+        if not (unit := (await self.units()).get(unit_id)):
+            raise ToolError(f"You have no unit {unit_id}.")
+        return unit
+
+    async def unit_report(self, unit_id: int, said: str = "Done.") -> str:
+        """How the unit stands after an order, so that the agent need not ask."""
+        unit = (await self.units()).get(unit_id)
+        return self.with_events(f"{said} {await self.unit_line(unit) if unit else f'Unit {unit_id} is gone.'}")
+
+    async def unit_line(self, unit: Message) -> str:
+        return screens.own_unit(unit, await self.ask("get_foreign_presence"))
+
+    async def things_at(self, x: int, y: int) -> dict[str, Message]:
+        return views.things_at(await self.ask("get_foreign_presence"), x, y)
+
+    async def attack(self, type_: str, at: tuple[int, int], **args: Any) -> str:
+        """Attack a tile and say what the attack did, or what is there when it is refused."""
+        self.require_turn()
+        x, y = at
+        before = await self.things_at(x, y)
+        try:
+            await self.order(type_, **args)
+        except ToolError as e:
+            there = f"{', '.join(before)} is there" if before else "nobody in sight there"
+            raise ToolError(f"{str(e).rstrip('.')}. At ({x},{y}): {there}.") from e
+        return f"Done. {views.fight(before, await self.things_at(x, y))}".strip()
+
+    async def tile(self, x: int, y: int) -> str:
+        reply = await self.ask("get_visible_tiles")
+        found = [t for t in reply["tiles"] if (t["x"], t["y"]) == (x, y)]
+        there = await self.things_at(x, y)
+        return ", ".join([views.tile(found[0]) if found else "unexplored", *there])
+
+    async def unlocks(self) -> dict[str, str]:
+        return views.unlocks(await self.ask("get_tech_tree"))
+
+    async def max_turns(self) -> Optional[int]:
+        """The length of the game. It never changes, so one read is enough."""
+        game = self.state.game_id
+        if game not in self._max_turns:
+            self._max_turns[game] = (await self.ask("get_victory_progress")).get("max_turns", 0)
+        return self._max_turns[game] or None
+
+    async def about(self) -> str:
+        """Which game this is: the player's civilization and the settings. Empty if the game does not say."""
+        late = time.monotonic() + ABOUT_SECONDS
+        while self.state.game_start is None and (left := late - time.monotonic()) > 0:
+            await self.state.wait_change(left)
+        if self.state.game_start is None:
+            return ""
+        try:
+            return views.about(self.state.game_start, await self.max_turns())
+        except ToolError:
+            return views.about(self.state.game_start, None)
 
     def require_turn(self) -> None:
         if over := self.over():
             raise ToolError(over)
         if self.player.active_turn is None:
             raise ToolError("It is not your turn. Call wait_for_turn.")
+        self.memory.start_turn(self.state.game_id, self.player.active_turn)
 
     def with_events(self, text: str) -> str:
         """Append what happened since the agent last looked."""
@@ -134,16 +218,69 @@ class GameServer:
         if turn is None:
             raise ToolError("It is not your turn. Call wait_for_turn.")
         pid = self.player_id
+        self.memory.start_turn(self.state.game_id, turn)
         status = await self.ask("get_player_status", player_id=pid)
         cities = await self.ask("get_cities", player_id=pid)
         units = await self.ask("get_units", player_id=pid)
         techs = await self.ask("get_available_techs", player_id=pid)
         blockers = await self.ask("get_turn_blockers", player_id=pid)
         others = await self.ask("get_foreign_presence")
+        scores = screens.scores(await self.ask("get_diplomacy"))
+        max_turns = await self.max_turns()
         foreign = screens.foreign(others, screens.positions(units, cities))
+        names = screens.target_names(others)
+
+        city_lines, details = [], []
+        for c in cities["cities"]:
+            try:
+                detail = await self.ask("get_city", city_id=c["id"])
+            except ToolError:  # the briefing is worth more than one city's details
+                detail = {}
+            details.append(detail)
+            fire = ""
+            if screens.enemy_near(others, c["x"], c["y"], CITY_SIGHT):
+                fire = views.targets(detail.get("attack_targets", []), names)
+            city_lines.append(views.city(c, self.memory.production.get(c["id"]), fire, detail.get("focus", "")))
+
+        idle, waiting, busy = views.needing_orders(blockers), [], []
+        for u in units["units"]:
+            line = screens.own_unit(u, others)
+            if u["id"] in idle:
+                waiting.append(line + await self._why_idle(u))
+            else:
+                busy.append(line)
+
+        research = views.current_research(techs)
+        if not techs.get("current_research"):
+            done = self.memory.research
+            if done and all(t["name"] != done for t in techs["available_techs"]):
+                research = f"{done} is researched.\n"
+            else:
+                research = ""
+            research += views.research(techs, await self.unlocks())
+        self.memory.look(cities, techs)
         # Take the events last: if a read fails, they stay for the next call.
-        text = views.briefing(turn, self.take_events(), status, cities, units, techs, blockers, foreign)
+        text = views.briefing(
+            turn, max_turns, scores, self.take_events(), status, city_lines, waiting, busy, foreign, research, blockers,
+            screens.unused(status, details),
+        )
         return f'{text}\n\nTo end this turn: turn={turn}, code="{self.turn_code(turn)}"'
+
+    async def _why_idle(self, u: Message) -> str:
+        """What became of the last order of a unit that asks for a new one."""
+        order = self.memory.units.get(u["id"])
+        if order is None:
+            return ""
+        if order.explore:
+            return ". It no longer explores by itself"
+        here = (u["x"], u["y"]) == (order.x, order.y)
+        if order.build_type is None:
+            return ". It has arrived" if here else f". It stopped on its way to ({order.x},{order.y})"
+        if not here:
+            return ""
+        options = await self.ask("get_unit_build_options", unit_id=u["id"], radius=0)
+        left = any(b["build_type"] == order.build_type for t in options["tiles"] for b in t["available_builds"])
+        return f". It stopped before this was done: {order.name}" if left else f". Finished: {order.name}"
 
     async def wait_for_turn(self, ctx: Context, after: Optional[int] = None) -> str:
         """Wait until this player has a turn later than `after`, then brief them."""
@@ -155,8 +292,7 @@ class GameServer:
                 player = self.player
                 if player.cancelled:
                     cancelled, player.cancelled = player.cancelled, None
-                    details = {k: v for k, v in cancelled.items() if k not in ("type", "game_id", "session_id")}
-                    raise ToolError(f"The game took the end of your turn back: {json.dumps(details)}")
+                    raise ToolError(f"The game took the end of your turn back: {views.taken_back(cancelled)}")
                 turn = player.active_turn
                 if self.state.connected and turn is not None and (
                     after is None or turn > after or player.ended_turn is None
@@ -219,20 +355,25 @@ def build_mcp(game: GameServer) -> MCPServer:
                 game.log.write("tool", {
                     "type": "tool_call", "tool": fn.__name__, "ok": ok, "seconds": round(time.monotonic() - start, 3),
                 })
-        return mcp.tool(structured_output=False)(timed)
+        # Around the timing, so that waiting in line does not count as server time.
+        last = fn.__name__ in ("end_turn", "force_end_turn")
+        return mcp.tool(structured_output=False)(game.in_order(timed, last))
 
     # --- Turn ---------------------------------------------------------------
 
     @tool
     async def get_briefing() -> str:
-        """The current turn at a glance: events, empire, cities, units, research, and what blocks the end of the turn."""
+        """The current turn at a glance: events, empire, cities, units, research, and what holds up the end of the turn.
+        end_turn already returns the next one, so this is for a second look."""
         return await game.briefing()
 
     @tool
     async def end_turn(turn: int, code: str, ctx: Context) -> str:
         """End your turn. Waits while the other civilizations move, then returns your next turn's briefing.
 
-        `turn` is the number of the turn you are ending, and `code` is at the end of its briefing. If something must be settled first, the error lists it.
+        `turn` is the number of the turn you are ending, and `code` is at the end of its briefing. If something must be
+        settled first, the turn goes on and the error lists it. Sent together with orders, it ends the turn before you
+        have read how they went.
         """
         return await game.end_turn(ctx, turn, code, force=False)
 
@@ -262,8 +403,9 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_empire() -> str:
-        """Gold, science, culture, faith, happiness, golden age and trade routes."""
-        return views.empire(await game.ask("get_player_status", player_id=game.player_id))
+        """Gold, science, culture, faith, happiness, golden age, trade routes, and what is special about your civilization."""
+        about = f"\n\n{views.about(start, await game.max_turns())}" if (start := game.state.game_start) else ""
+        return views.empire(await game.ask("get_player_status", player_id=game.player_id)) + about
 
     @tool
     async def get_demographics() -> str:
@@ -273,17 +415,19 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_research() -> str:
-        """Current research and the technologies you can research now."""
-        return views.research(await game.ask("get_available_techs", player_id=game.player_id))
+        """Current research and the technologies you can research now, with what each unlocks."""
+        return views.research(await game.ask("get_available_techs", player_id=game.player_id), await game.unlocks())
 
     @tool
     async def choose_research(tech_id: int) -> str:
         """Set the technology to research."""
-        return await game.act("choose_tech", tech_id=tech_id)
+        reply = await game.order("choose_tech", tech_id=tech_id)
+        game.memory.research = reply.get("tech_name")
+        return game.with_events(f"Now researching {reply.get('tech_name', f'tech {tech_id}')}.")
 
     @tool
     async def get_policies() -> str:
-        """Social policies and branches: adopted, and open to adopt now."""
+        """Social policies and branches: adopted, and open to adopt now, with what they do."""
         return views.policies(await game.ask("get_available_policies", player_id=game.player_id))
 
     @tool
@@ -291,7 +435,8 @@ def build_mcp(game: GameServer) -> MCPServer:
         """Adopt a policy, or open a policy branch. Give one of the two IDs."""
         if (policy_id is None) == (branch_id is None):
             raise ToolError("Give either policy_id or branch_id.")
-        return await game.act("adopt_policy", policy_id=policy_id, branch_id=branch_id)
+        reply = await game.order("adopt_policy", policy_id=policy_id, branch_id=branch_id)
+        return game.with_events(f"{'Adopted' if branch_id is None else 'Opened'} {reply.get('name', 'it')}.")
 
     @tool
     async def get_tech_tree(era: Optional[str] = None, include_known: bool = False) -> str:
@@ -334,13 +479,14 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def set_city_focus(city_id: int, focus: Focus) -> str:
-        """Tell the citizens of a city what to work for. They then pick their tiles themselves."""
+        """Tell the citizens of a city what to work for, such as food to grow or production to build. They then pick
+        their tiles themselves. You can change it on any turn."""
         return await game.act("city_focus", city_id=city_id, action=focus)
 
     @tool
     async def city_attack(city_id: int, x: int, y: int) -> str:
-        """Fire from a city at a unit. get_city lists the tiles it can attack."""
-        return await game.act("city_ranged_attack", city_id=city_id, x=x, y=y)
+        """Fire from a city at a unit, once a turn. The briefing and get_city list the tiles it can fire at."""
+        return game.with_events(await game.attack("city_ranged_attack", (x, y), city_id=city_id, x=x, y=y))
 
     @tool
     async def get_cities() -> str:
@@ -349,15 +495,18 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_city_production(city_id: int) -> str:
-        """What a city can produce now, with the number of turns for each item."""
+        """What a city can produce now: turns, cost and effects of each item."""
         return views.production(await game.ask("get_city_production", city_id=city_id))
 
     @tool
     async def set_city_production(city_id: int, order_type: OrderType, item_id: int) -> str:
         """Set what a city produces. Take order_type and item_id from get_city_production."""
-        return await game.act(
+        reply = await game.order(
             "set_city_production", city_id=city_id, order_type=ORDER_TYPES[order_type], item_id=item_id
         )
+        if name := reply.get("item_name"):
+            game.memory.production[city_id] = name
+        return game.with_events(f"City {city_id} now produces {name or 'it'}.")
 
     @tool
     async def decide_captured_city(
@@ -373,31 +522,53 @@ def build_mcp(game: GameServer) -> MCPServer:
     @tool
     async def get_units() -> str:
         """Your units: position, moves, health, and what each one is doing."""
-        return views.units(await game.ask("get_units", player_id=game.player_id))
+        return screens.own_units(
+            await game.ask("get_units", player_id=game.player_id), await game.ask("get_foreign_presence")
+        )
 
     @tool
     async def move_unit(unit_id: int, x: int, y: int) -> str:
-        """Send a unit to a tile. A far destination takes several turns, and the unit keeps going by itself."""
-        units = await game.ask("get_units", player_id=game.player_id)
-        # The DLL's move_unit looks the ID up across all players and does not check the owner.
-        if all(u["id"] != unit_id for u in units["units"]):
-            raise ToolError(f"You have no unit {unit_id}.")
-        return await game.act("move_unit", unit_id=unit_id, to=[x, y])
+        """Send a unit to a tile. A far destination takes several turns, and the unit keeps going by itself.
+
+        Moving a melee unit onto a tile next to it with an enemy is how it attacks. Ranged units use ranged_attack.
+        """
+        game.require_turn()
+        await game.my_unit(unit_id)
+        before = await game.things_at(x, y)
+        await game.order("move_unit", unit_id=unit_id, to=[x, y])
+        game.memory.moved(unit_id, x, y)
+        unit = (await game.units()).get(unit_id)
+        walking = bool(unit) and unit.get("activity") == "MISSION"
+        enemy = any(t["at_war"] for t in before.values()) and not walking
+        hit = views.fight(before, await game.things_at(x, y)) if enemy else ""
+        if unit and not hit and not walking and (unit["x"], unit["y"]) != (x, y):
+            return game.with_events(f"It is not on its way to ({x},{y}), which is {await game.tile(x, y)}. {await game.unit_line(unit)}")
+        return await game.unit_report(unit_id, f"Done. {hit}".strip())
 
     @tool
     async def order_unit(unit_id: int, order: UnitOrder) -> str:
         """Give a unit an order.
 
-        skip: do nothing this turn. sleep: stay until woken. fortify: hold and gain defence.
-        alert: hold until an enemy comes near. heal: rest until healthy. pillage: wreck the improvement here.
-        auto_explore: explore without further orders. found_city: settle here. delete: disband the unit.
+        skip: do nothing this turn, and ask again on the next. sleep: stay until you give another order.
+        fortify: stay until you give another order, with a growing defence bonus. alert: stay until an enemy comes near.
+        heal: rest until healthy, a part of it between turns. It needs a damaged unit that has not
+        moved or fought this turn. Moving ends it. pillage: wreck the improvement here.
+        auto_explore: explore on every turn until you give another order. Being hit or choosing a promotion ends it too.
+        found_city: settle here, which uses up the
+        settler. delete: disband the unit for good.
         """
-        return await game.act(f"unit_{order}", unit_id=unit_id)
+        await game.order(f"unit_{order}", unit_id=unit_id)
+        game.memory.units.pop(unit_id, None)
+        if order == "auto_explore":
+            game.memory.exploring(unit_id)
+        said = {"found_city": "The city is founded.", "delete": "The unit is disbanded."}.get(order)
+        return game.with_events(said) if said else await game.unit_report(unit_id)
 
     @tool
     async def ranged_attack(unit_id: int, x: int, y: int) -> str:
-        """Fire a ranged unit at a tile."""
-        return await game.act("unit_ranged_attack", unit_id=unit_id, target=[x, y])
+        """Fire a ranged unit at an enemy. It needs moves left, the range, and a clear view: hills, forest and jungle in
+        between block it. The reply says what the shot did."""
+        return game.with_events(await game.attack("unit_ranged_attack", (x, y), unit_id=unit_id, target=[x, y]))
 
     @tool
     async def get_unit_actions(unit_id: int) -> str:
@@ -411,7 +582,9 @@ def build_mcp(game: GameServer) -> MCPServer:
     ) -> str:
         """Do one of the actions from get_unit_actions. Give x and y, and connection for a trade route, if it has targets.
         Many of these use the unit up."""
-        return await game.act("unit_action", unit_id=unit_id, action=action, x=x, y=y, connection=connection)
+        game.memory.units.pop(unit_id, None)
+        await game.order("unit_action", unit_id=unit_id, action=action, x=x, y=y, connection=connection)
+        return await game.unit_report(unit_id)
 
     @tool
     async def get_settle_sites(limit: int = 15) -> str:
@@ -420,18 +593,35 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_reachable_tiles(unit_id: int) -> str:
-        """Tiles a unit can reach or attack this turn."""
+        """Tiles a unit can walk to or attack by walking this turn. It does not show what a ranged unit can fire at."""
         return views.reachable(await game.ask("get_reachable_tiles", unit_id=unit_id))
 
     @tool
     async def get_build_options(unit_id: int, radius: int = 5) -> str:
-        """Improvements a worker can build on the tiles around it."""
+        """What a worker can build on the tiles around it, with the turns it takes and what it changes about the tile."""
         return views.build_options(await game.ask("get_unit_build_options", unit_id=unit_id, radius=radius))
 
     @tool
     async def build_improvement(unit_id: int, build_type: int) -> str:
-        """Start building on the tile where the worker stands. Take build_type from get_build_options."""
-        return await game.act("unit_build", unit_id=unit_id, build_type=build_type)
+        """Start building on the tile where the worker stands. Take build_type from get_build_options.
+
+        It takes several turns and goes on by itself. A worker stops when enemies come close, unless a combat unit of
+        yours stands on its tile. Work that is done stays done, so the same order later goes on from there.
+        """
+        unit = await game.my_unit(unit_id)
+        try:
+            reply = await game.order("unit_build", unit_id=unit_id, build_type=build_type)
+        except ToolError as e:
+            options = await game.ask("get_unit_build_options", unit_id=unit_id, radius=0)
+            x, y = unit["x"], unit["y"]
+            here = {**options, "tiles": [t for t in options["tiles"] if (t["x"], t["y"]) == (x, y)]}
+            raise ToolError(
+                f"{str(e).rstrip('.')}. The unit stands on ({x},{y}), which is {await game.tile(x, y)}, with "
+                f"{views.moves(unit['moves_remaining'])} moves left. It can build here: {views.builds_here(here)}"
+            ) from e
+        where, name = reply.get("state_delta", {}), (reply.get("result") or {}).get("build_name", "its work")
+        game.memory.building(unit_id, where.get("x"), where.get("y"), build_type, name)
+        return await game.unit_report(unit_id)
 
     @tool
     async def get_promotions(unit_id: Optional[int] = None) -> str:
@@ -440,14 +630,17 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def promote_unit(unit_id: int, promotion_id: int) -> str:
-        """Give a unit one of the promotions it can choose."""
-        return await game.act("promote_unit", unit_id=unit_id, promotion_id=promotion_id)
+        """Give a unit one of the promotions it can choose. This costs no moves and works at once, so the unit can still
+        act on the same turn."""
+        reply = await game.order("promote_unit", unit_id=unit_id, promotion_id=promotion_id)
+        return await game.unit_report(unit_id, f"Promoted: {reply.get('promoted', {}).get('name', promotion_id)}.")
 
     # --- Map ----------------------------------------------------------------
 
     @tool
     async def get_map(x: int, y: int, radius: int = 4) -> str:
-        """The revealed tiles around a position: terrain, resources, yields, improvements, owner, and all units and cities in view."""
+        """The revealed tiles around a position, nearest first: terrain, resources, yields, improvements, owner, and all
+        units and cities in view. Each has its distance, so radius=1 lists the six tiles next to the position."""
         tiles = await game.ask("get_visible_tiles")
         units = await game.ask("get_units", player_id=game.player_id)
         cities = await game.ask("get_cities", player_id=game.player_id)
@@ -505,7 +698,9 @@ def build_mcp(game: GameServer) -> MCPServer:
     async def get_decisions() -> str:
         """Special decisions that wait for you, with their options: a free technology or great person,
         a pantheon or religion, an ideology, World Congress proposals and votes, archaeology."""
-        return views.decisions(await game.ask("get_decisions"))
+        reply = await game.ask("get_decisions")
+        techs = any(d["kind"] == "free_tech" for d in reply["decisions"])
+        return views.decisions(reply, await game.unlocks() if techs else None)
 
     @tool
     async def choose_decision(kind: str, option: str, votes: Optional[int] = None) -> str:

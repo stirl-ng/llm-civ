@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM-Civ scorecard</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1240px; padding: 32px 20px 64px; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 44px 0 12px; }
+h3 { font-size: 15px; margin: 0 0 2px; }
+p { max-width: 72ch; margin: 0 0 12px; }
+.quiet { color: var(--ink-2); }
+.card { background: var(--surface); border-radius: 8px; padding: 16px; margin: 0 0 16px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 14px 7px 0; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid);
+  font-variant-numeric: tabular-nums; }
+th { color: var(--ink-2); font-weight: 500; white-space: normal; vertical-align: bottom; }
+th.text, td.text { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+.key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-2); margin: 8px 0; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; outline-offset: 4px; }
+.chart text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; top: 8px; pointer-events: none; background: var(--surface); color: var(--ink-2); font-size: 13px;
+  border: 1px solid var(--axis); border-radius: 6px; padding: 8px 10px; max-width: 320px; }
+.tip b { color: var(--ink); margin-right: 6px; }
+details { border-top: 1px solid var(--grid); padding: 10px 0; }
+details:first-of-type { border-top: 0; }
+summary { cursor: pointer; overflow-wrap: anywhere; }
+details .scroll { margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>LLM-Civ scorecard</h1>
+<p class="quiet">The rating compares a civilization with its rivals in the same game. 50 is level with the average rival,
+67 is twice as strong, 33 is half as strong. Everybody starts near 50.</p>
+<!--BODY-->
+<script>
+const svgNode = (name, attributes, parent, text) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return parent.appendChild(node);
+};
+
+// Ratings turn by turn: one line for each run, in the color of its row in the table.
+function draw(box) {
+  const runs = JSON.parse(box.dataset.runs);
+  const width = box.clientWidth, height = 300, left = 34, right = 40, top = 12, bottom = 40;
+  const turns = [...new Set(runs.flatMap(r => r.points.map(p => p[0])))].sort((a, b) => a - b);
+  const first = turns[0], last = Math.max(turns.at(-1), first + 1);
+  const x = t => left + (t - first) / (last - first) * (width - left - right);
+  const y = v => top + (100 - v) / 100 * (height - top - bottom);
+  box.replaceChildren();
+  const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img", tabindex: 0,
+    "aria-label": "Rating by turn. The tables below have the same numbers." }, box);
+  for (const v of [0, 25, 75, 100]) {
+    svgNode("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), stroke: v ? "var(--grid)" : "var(--axis)" }, svg);
+  }
+  for (const v of [0, 25, 50, 75, 100]) svgNode("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end" }, svg, v);
+  const step = [1, 2, 5, 10, 25, 50, 100, 250].find(s => (last - first) / s <= width / 90) || 500;
+  for (let t = Math.ceil(first / step) * step; t <= last; t += step) {
+    svgNode("text", { x: x(t), y: height - bottom + 18, "text-anchor": "middle" }, svg, t);
+  }
+  svgNode("text", { x: (left + width - right) / 2, y: height - 4, "text-anchor": "middle" }, svg, "Turn");
+  svgNode("line", { x1: left, x2: width - right, y1: y(50), y2: y(50), stroke: "var(--ink-2)", "stroke-width": 1.5,
+    "stroke-dasharray": "6 4" }, svg);
+  const labels = [];
+  for (const run of runs) {
+    const path = run.points.map(([t, v], i) => `${i ? "L" : "M"}${x(t)},${y(v)}`).join("");
+    svgNode("path", { d: path, fill: "none", stroke: run.color, "stroke-width": 2, "stroke-linejoin": "round",
+      "stroke-linecap": "round" }, svg);
+    const [t, v] = run.points.at(-1);
+    svgNode("circle", { cx: x(t), cy: y(v), r: 5, fill: run.color, stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    const free = labels.every(l => Math.abs(l[0] - x(t)) > 40 || Math.abs(l[1] - y(v)) > 14);
+    if (runs.length <= 4 && free) {
+      svgNode("text", { x: x(t) + 9, y: y(v) + 4 }, svg, Math.round(v));
+      labels.push([x(t), y(v)]);
+    }
+  }
+  const hair = svgNode("line", { y1: top, y2: height - bottom, stroke: "var(--axis)", visibility: "hidden" }, svg);
+  const tip = box.appendChild(document.createElement("div"));
+  tip.className = "tip";
+  tip.hidden = true;
+  let at = turns.length - 1;
+  const show = index => {
+    at = Math.max(0, Math.min(turns.length - 1, index));
+    const turn = turns[at];
+    hair.setAttribute("x1", x(turn));
+    hair.setAttribute("x2", x(turn));
+    hair.setAttribute("visibility", "visible");
+    const title = document.createElement("div");
+    title.textContent = `Turn ${turn}`;
+    tip.replaceChildren(title);
+    const here = runs.map(r => [r, r.points.find(p => p[0] === turn)]).filter(([, p]) => p);
+    for (const [run, [, v]] of here.sort((a, b) => b[1][1] - a[1][1]).slice(0, 10)) {
+      const line = tip.appendChild(document.createElement("div"));
+      const key = line.appendChild(document.createElement("span"));
+      key.className = "key";
+      key.style.background = run.color;
+      line.appendChild(document.createElement("b")).textContent = v.toFixed(0);
+      line.append(run.name);
+    }
+    if (here.length > 10) tip.appendChild(document.createElement("div")).textContent = `and ${here.length - 10} more`;
+    tip.hidden = false;
+    const space = width - tip.offsetWidth;
+    tip.style.left = `${Math.max(0, x(turn) > width / 2 ? x(turn) - tip.offsetWidth - 12 : Math.min(space, x(turn) + 12))}px`;
+  };
+  const hide = () => { tip.hidden = true; hair.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", e => {
+    const pointer = e.clientX - svg.getBoundingClientRect().left;
+    show(turns.reduce((best, t, i) => Math.abs(x(t) - pointer) < Math.abs(x(turns[best]) - pointer) ? i : best, 0));
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) show(at); });
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", e => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (move) { e.preventDefault(); show(at + move); }
+  });
+}
+const drawAll = () => document.querySelectorAll(".chart").forEach(draw);
+drawAll();
+addEventListener("resize", drawAll);
+</script>
+</body>
+</html>

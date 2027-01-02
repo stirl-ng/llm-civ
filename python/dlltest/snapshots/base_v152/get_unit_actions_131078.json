@@ -1,0 +1,27 @@
+{
+  "actions": [
+    {
+      "action": "MISSION_SKIP",
+      "help": "The Unit will perform no action this turn.",
+      "name": "Do Nothing"
+    },
+    {
+      "action": "MISSION_SLEEP",
+      "help": "Order the Unit to remain inactive until the player provides it new orders.",
+      "name": "Sleep"
+    },
+    {
+      "action": "AUTOMATE_BUILD",
+      "help": "Automate all [COLOR_UNIT_TEXT]Worker[ENDCOLOR] actions. The unit will continue working until you cancel its automation.",
+      "name": "Build Improvements (Automated)"
+    },
+    {
+      "action": "COMMAND_DELETE",
+      "help": "Click on this order to remove the unit from play.",
+      "name": "[COLOR_WARNING_TEXT]Delete the Unit[ENDCOLOR]"
+    }
+  ],
+  "type": "get_unit_actions_result",
+  "unit_id": 131078,
+  "unit_name": "Worker"
+}

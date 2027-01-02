@@ -7,6 +7,8 @@ import json
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
+from types import SimpleNamespace
 
 import pytest
 
@@ -52,6 +54,7 @@ class FakeCiv:
     async def _play(self):
         dll = FakeDll(self.port, turn=self.reached - 1 if len(self.starts) > 1 else 12)
         dll.auto_next_turn = False
+        dll.game_start = {"civilization": "French Empire", "leader": "Napoleon", "uniques": ["Musketeer"]}
         ended = asyncio.Queue()
 
         def end(request):
@@ -129,6 +132,8 @@ def test_plays_until_the_game_is_over(monkeypatch, tmp_path, ports):
     log = [json.loads(line) for line in (tmp_path / f"game_{GAME_ID}.jsonl").read_text().splitlines()]
     assert sum(m["type"] == "demographics_result" for m in log) == 9  # turns 12 to 20
     assert result["commit"]
+    text = (tmp_path / "workspace" / harness.PROMPT_FILE).read_text()
+    assert text.startswith(harness.INSTRUCTIONS) and "You are Napoleon, leader of the French Empire." in text
 
 
 def test_agent_that_stops_is_started_again(monkeypatch, tmp_path, ports):
@@ -139,7 +144,19 @@ def test_agent_that_stops_is_started_again(monkeypatch, tmp_path, ports):
 
 def test_crashed_game_is_restarted_and_the_agent_plays_on(monkeypatch, tmp_path, ports):
     civ = FakeCiv(ports[0], last_turn=16, crash_at=(14,))
+    prepared, prepare = [], harness.prepare
+
+    def prepare_and_take_notes(player, workspace, *args):
+        made = prepare(player, workspace, *args)
+        prepared.append((workspace / harness.PROMPT_FILE).read_text())
+        (workspace / "notes.md").write_text("mine")
+        return made
+
+    monkeypatch.setattr(harness, "prepare", prepare_and_take_notes)
     result = play(monkeypatch, tmp_path, ports, civ)
+    # The restart leaves the agent's folder alone: the instructions are written once, and the notes stay.
+    assert [(tmp_path / "workspace" / harness.PROMPT_FILE).read_text()] == prepared
+    assert (tmp_path / "workspace/notes.md").read_text() == "mine"
     assert result["outcome"] == "finished", result
     assert [r["problem"] for r in result["restarts"]] == ["Civ V crashed"]
     assert len(civ.starts) == 2 and len(result["sessions"]) == 1
@@ -175,6 +192,33 @@ def test_agent_does_not_get_the_tools_left_out(monkeypatch, tmp_path, ports):
     assert result["options"]["tool_set"] == "no-end"
 
 
+@dataclass
+class Failure:
+    since: int
+    hopeless: bool
+
+    def __str__(self):
+        return "cities 1 of 3"
+
+
+@pytest.mark.parametrize("recovers, end", [(False, "cities 1 of 3"), (True, "the game is over")])
+def test_a_failing_run_gets_ten_more_turns(monkeypatch, tmp_path, ports, recovers, end):
+    def judge(log, speed, player_id):
+        assert (speed, player_id) == ("GAMESPEED_QUICK", 0)
+        turn = max(json.loads(line).get("turn") or 0 for line in log.read_text().splitlines())
+        if turn < 14 or (recovers and turn > 15):
+            return None
+        return Failure(14, turn >= 24)
+
+    monkeypatch.setitem(sys.modules, "scorecard", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "scorecard.checkup", SimpleNamespace(judge=judge))
+    result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=30), stop_below_benchmarks=True)
+    assert result["reason"] == end, result
+    assert result["turn"] == (30 if recovers else 24)
+    assert (result["below_benchmarks"] or {}).get("since") == (None if recovers else 14)
+    assert [s["exit_code"] for s in result["sessions"]] == [0]
+
+
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
     monkeypatch.setattr(driver, "WATCH_SECONDS", 0.01)
     result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], 15, broken=True), max_restarts=1)
@@ -182,7 +226,7 @@ def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
 
 
 @pytest.mark.skipif(not shutil.which("luac5.1") and not shutil.which("luac"), reason="no Lua compiler")
-@pytest.mark.parametrize("settings", [{"save": 'a "b" \\ c.Civ5Save'}, vars(NewGame(civ="CIVILIZATION_ROME"))])
+@pytest.mark.parametrize("settings", [{"save": 'a "b" \\ c.Civ5Save'}, vars(NewGame(civ="CIVILIZATION_ROME", map="Pangaea"))])
 def test_automation_script_is_valid_lua(tmp_path, settings):
     script = tmp_path / "script.lua"
     script.write_text(build_script(settings))

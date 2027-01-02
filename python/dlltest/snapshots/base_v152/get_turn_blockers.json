@@ -1,0 +1,39 @@
+{
+  "blockers": [
+    {
+      "type": "ENDTURN_BLOCKING_UNITS",
+      "type_id": 3,
+      "unit_id": 131074,
+      "unit_name": "Warrior",
+      "x": 53,
+      "y": 19
+    },
+    {
+      "type": "ENDTURN_BLOCKING_UNITS",
+      "type_id": 3,
+      "unit_id": 131076,
+      "unit_name": "Warrior",
+      "x": 51,
+      "y": 21
+    },
+    {
+      "type": "ENDTURN_BLOCKING_UNITS",
+      "type_id": 3,
+      "unit_id": 131077,
+      "unit_name": "Scout",
+      "x": 57,
+      "y": 25
+    },
+    {
+      "type": "ENDTURN_BLOCKING_UNITS",
+      "type_id": 3,
+      "unit_id": 131078,
+      "unit_name": "Worker",
+      "x": 54,
+      "y": 19
+    }
+  ],
+  "player_id": 0,
+  "turn": 21,
+  "type": "turn_blockers_result"
+}

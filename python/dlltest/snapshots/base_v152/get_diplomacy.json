@@ -1,0 +1,30 @@
+{
+  "city_states": [],
+  "civilizations": [
+    {
+      "at_war": false,
+      "attitude": "neutral",
+      "can_declare_war": true,
+      "civilization": "Babylon",
+      "declared_friendship": false,
+      "defensive_pact": false,
+      "era": "Ancient Era",
+      "leader": "Nebuchadnezzar II",
+      "player_id": 5,
+      "research_agreement": false,
+      "score": 84,
+      "their_borders_open_to_you": false,
+      "they_denounced_you": false,
+      "topics": [
+        "friendship",
+        "denounce",
+        "stop_settling"
+      ],
+      "you_denounced_them": false,
+      "your_borders_open_to_them": false
+    }
+  ],
+  "type": "get_diplomacy_result",
+  "unmet_civilizations": 4,
+  "your_score": 61
+}

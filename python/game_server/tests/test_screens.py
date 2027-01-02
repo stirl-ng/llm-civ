@@ -15,7 +15,7 @@ VIEWS = [
         "- (54,17) Geneva (Geneva), international, connection 0, per turn your: +3.5 gold; their: +1 gold",
     )),
     ("get_settle_sites", {}, replies.SETTLE_SITES, (
-        "12 explored tiles allow a city", "- (45,15): 5200 (coast, river, fresh water)", "- (47,22): 3100",
+        "12 explored tiles allow a city", "- (45,15): 100 (coast, river, fresh water)", "- (47,22): 60",
     )),
     ("get_city", {"city_id": 1025}, replies.CITY, (
         "Border growth: 6.5/15 culture, next tile in 5 turns", "Citizens focus on: default",
@@ -88,7 +88,7 @@ def test_briefing_and_map_show_foreign_units_and_cities(tmp_path):
             await settle()
             _, text = await call(client, "get_briefing")
             brute = "Brute of Barbarians (player 63), at war with you, strength 8, health 70/100"
-            assert f"- (51,18): {brute}, distance 1 from your nearest unit or city" in text, text
+            assert f"- (51,18): {brute}, distance 1" in text, text
             assert "- (40,17): Settler of Rome (player 1), embarked" in text
             assert text.index("Brute") < text.index("Settler of Rome"), "nearest first"
             assert "capital Rome of Rome (player 1), in fog" in text
@@ -137,8 +137,8 @@ def test_order(tmp_path, tool, args, sent):
             await settle()
             ok, text = await call(client, tool, **args)
             assert ok and text.startswith("Done."), text
-            message = {k: v for k, v in dll.received[-1].items() if k != "request_id"}
-            assert message == sent
+            [message] = [m for m in dll.received if m["type"] == sent["type"]]
+            assert {k: v for k, v in message.items() if k != "request_id"} == sent
             dll.replies[sent["type"]] = {
                 "type": f"{sent['type']}_result", "success": False, "error": {"code": "NO", "message": "Not now"},
             }
@@ -196,11 +196,14 @@ def test_diplomacy_lists_the_topics_for_each_leader():
 
 
 def test_demographics_do_not_show_what_is_only_for_the_log():
+    hidden = ("revealed_tiles", "improved_tiles", "treasury", "gold_per_turn", "military_units", "military_resting",
+              "workers", "workers_resting", "settlers")
     reply = {
-        "active_player_id": 0,
+        "active_player_id": 0, "map_tiles": 9871, "visible_enemies": 9872,
         "players": [{"player_id": i, "name": n, "civ": n, "is_human": i == 0, "team": i, "alive": True, "score": 10, "cities": 1,
-                     "citizens": 3, "techs": 2, "science_per_turn": 9876 + i, "stats": {"population": 5}} for i, n in ((0, "Rome"), (1, "China"))],
+                     "citizens": 3, "techs": 2, "science_per_turn": 9876 + i, **dict.fromkeys(hidden, 9870 + i), "stats": {"population": 5}} for i, n in ((0, "Rome"), (1, "China"))],
         "rankings": {"population": {"best": 5, "average": 5, "worst": 5}},
     }
     text = views.demographics(reply, 0)
     assert "population: 5" in text and "987" not in text and "science" not in text
+    assert not any(key in text for key in (*hidden, "map_tiles", "visible_enemies"))

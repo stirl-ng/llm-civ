@@ -1,0 +1,38 @@
+{
+  "cities": [
+    {
+      "food": {
+        "stored": 16,
+        "threshold": 22,
+        "turns_to_growth": 3
+      },
+      "id": 131075,
+      "is_capital": true,
+      "is_puppet": false,
+      "name": "Beijing",
+      "population": 3,
+      "production": {
+        "cost": 26,
+        "name": "Archer",
+        "progress": 9,
+        "turns_left": 4,
+        "type": "unit",
+        "unit_type": 81
+      },
+      "strength": 1174,
+      "x": 54,
+      "y": 19,
+      "yields_per_turn": {
+        "culture_times100": 200,
+        "faith_times100": 0,
+        "food_times100": 200,
+        "gold_times100": 700,
+        "production_times100": 500,
+        "science_times100": 600
+      }
+    }
+  ],
+  "player_id": 0,
+  "turn": 21,
+  "type": "cities_result"
+}

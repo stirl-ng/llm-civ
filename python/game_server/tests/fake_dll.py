@@ -26,6 +26,7 @@ class FakeDll:
             "type": "get_foreign_presence_result", "map_width": 80, "units": [], "cities": [],
         }
         self.auto_next_turn = True
+        self.game_start: Message = {}  # sent after the hello if it is set
 
     async def connect(self, protocol: int = 2) -> Message:
         self._reader, self._writer = await asyncio.open_connection("127.0.0.1", self.port)
@@ -35,6 +36,8 @@ class FakeDll:
         ack = json.loads(await self._reader.readline())
         if ack["type"] == "hello_ack":
             self._task = asyncio.create_task(self._answer())
+            if self.game_start:
+                await self.push(type="game_start", game_id=GAME_ID, player_id=0, turn=self.turn, **self.game_start)
         return ack
 
     async def close(self) -> None:

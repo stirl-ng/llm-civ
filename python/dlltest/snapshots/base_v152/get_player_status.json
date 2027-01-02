@@ -1,0 +1,39 @@
+{
+  "culture": {
+    "current_times100": 1200,
+    "next_policy_cost": 20,
+    "per_turn_times100": 200
+  },
+  "faith": {
+    "current_times100": 0,
+    "per_turn_times100": 0
+  },
+  "gold": {
+    "current_times100": 10900,
+    "per_turn_times100": 500
+  },
+  "golden_age": {
+    "is_active": false,
+    "progress_threshold": 335,
+    "progress_times100": 8100,
+    "turns_remaining": 0
+  },
+  "happiness": {
+    "excess": 3,
+    "is_empire_unhappy": false
+  },
+  "player_id": 0,
+  "science": {
+    "per_turn_times100": 600
+  },
+  "tourism": {
+    "per_turn": 0
+  },
+  "trade_routes": {
+    "international_available": 1,
+    "international_used": 0
+  },
+  "turn": 21,
+  "turn_string": "2740 BC",
+  "type": "player_status_result"
+}

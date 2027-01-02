@@ -40,7 +40,7 @@ class StandInModel(ThreadingHTTPServer):
 
     def next_call(self, request: Json) -> Optional[tuple[str, Json]]:
         text = json.dumps(request.get("messages") or request.get("input") or "")
-        if not game_tools(request) or "game is over" in text:
+        if not game_tools(request) or "The game is over (turn" in text:
             return None
         codes = CODE.findall(text)
         if not codes:

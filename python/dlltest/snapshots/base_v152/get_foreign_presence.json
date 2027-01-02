@@ -1,0 +1,22 @@
+{
+  "cities": [],
+  "map_width": 66,
+  "map_wraps_x": true,
+  "type": "get_foreign_presence_result",
+  "units": [
+    {
+      "at_war": true,
+      "hit_points": 100,
+      "is_combat_unit": true,
+      "is_embarked": false,
+      "max_hit_points": 100,
+      "name": "Brute",
+      "owner_name": "Barbarians",
+      "player_id": 63,
+      "ranged_strength": 0,
+      "strength": 8,
+      "x": 56,
+      "y": 26
+    }
+  ]
+}

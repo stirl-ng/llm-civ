@@ -12,7 +12,7 @@ from mcp import Client
 
 from game_server import views
 from game_server.server import GameServer, build_mcp
-from game_server.tests.fake_dll import GAME_ID, FakeDll
+from game_server.tests.fake_dll import GAME_ID, SNAPSHOTS, FakeDll
 
 
 @asynccontextmanager
@@ -34,7 +34,7 @@ async def call(client: Client, tool: str, **args) -> tuple[bool, str]:
 
 async def settle() -> None:
     """Let messages in flight arrive."""
-    await asyncio.sleep(0.05)
+    await asyncio.sleep(0.2)
 
 
 def run(coro) -> None:
@@ -54,11 +54,11 @@ def test_briefing_shows_what_a_player_sees(tmp_path):
             ok, text = await call(client, "get_briefing")
             assert ok, text
             for expected in (
-                "# Turn 12 (3280 BC)", "- [turn 12] Barbarians sighted", "Gold: 37 (+3 per turn)",
+                "# Turn 12 of 330 (3280 BC)\nScores: you 41. Not met yet: 5", "- [turn 12] Barbarians sighted", "Gold: 37 (+3 per turn)",
                 "Happiness: +9", "Culture: 4/10 to next policy (+2 per turn)", "Golden age: 113/335",
-                "Paris (city 1025) at (50,17) [capital], population 2, food 14/16 (grows in 1 turns), strength 16.3",
+                "Paris (city 1025) at (50,17) [capital], population 2, food 14/16 (grows in 1 turn), strength 16.3",
                 "Producing: Granary, 5 turns left", "Warrior (unit 1002) at (49,17), moves 2/2",
-                "Researching: Sailing, 1 turns left", "Worker (unit 1056) at (50,16) needs orders",
+                "Researching: Sailing, 1 turn left", "Need orders:\nWarrior (unit 1002)", "- 3 units above need orders",
             ):
                 assert expected in text, f"{expected!r} not in:\n{text}"
     run(scenario())
@@ -89,6 +89,27 @@ def test_a_turn_cannot_end_before_the_agent_saw_it(tmp_path):
                 ok, text = await call(client, tool, turn=13, code=code)
                 assert not ok and "Turn 13 was not ended" in text, text
             assert dll.turn == 13
+    run(scenario())
+
+
+def test_calls_sent_together_run_in_order(tmp_path):
+    async def scenario():
+        async with playing(tmp_path) as (game, dll, client):
+            await dll.connect()
+            await settle()
+            # As in a real game: the move first looks the unit up, so the end of the turn overtook it.
+            unit = json.loads((SNAPSHOTS / "get_units.json").read_text())["units"][0]
+            for first, second in (("move", "end"), ("end", "move")):
+                dll.received.clear()
+                turn = dll.turn
+                calls = {
+                    "move": lambda: call(client, "move_unit", unit_id=unit["id"], x=unit["x"], y=unit["y"]),
+                    "end": lambda: call(client, "end_turn", turn=turn, code=game.turn_code(turn)),
+                }
+                results = await asyncio.gather(calls[first](), calls[second]())
+                assert all(ok for ok, _ in results), results
+                sent = [m["type"] for m in dll.received]
+                assert sent.index("move_unit") < sent.index("end_turn"), sent
     run(scenario())
 
 
@@ -292,10 +313,10 @@ def test_every_read_tool_renders_recorded_replies(tmp_path):
                 ("get_research", {}, "Archery (tech 3, 5 turns)"),
                 ("get_policies", {}, "Open branches: Liberty (branch 1)"),
                 ("get_cities", {}, "Paris"),
-                ("get_city_production", {"city_id": 1025}, "order_type unit: Settler (item 0, 9 turns)"),
+                ("get_city_production", {"city_id": 1025}, "order_type unit:\n- Settler (item 0, 9 turns): 71 production, 2 moves"),
                 ("get_units", {}, "Scout (unit 1049)"),
                 ("get_reachable_tiles", {"unit_id": 1002}, "(50,17): 1 moves left on arrival"),
-                ("get_build_options", {"unit_id": 1056}, "Construct a Farm (build_type 2)"),
+                ("get_build_options", {"unit_id": 1056}, "Construct a Farm (build_type 2, 5 turns, +1 food)"),
                 ("get_promotions", {"unit_id": 1049}, "Has: Ignores Terrain Cost"),
             ):
                 ok, text = await call(client, tool, **args)

@@ -1,0 +1,110 @@
+{
+  "sites": [
+    {
+      "is_coastal": true,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 97304,
+      "x": 50,
+      "y": 19
+    },
+    {
+      "is_coastal": true,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 70025,
+      "x": 57,
+      "y": 26
+    },
+    {
+      "is_coastal": true,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 63635,
+      "x": 58,
+      "y": 26
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 61221,
+      "x": 51,
+      "y": 20
+    },
+    {
+      "is_coastal": true,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 59248,
+      "x": 58,
+      "y": 25
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 57902,
+      "x": 57,
+      "y": 24
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 57782,
+      "x": 57,
+      "y": 23
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 50096,
+      "x": 56,
+      "y": 24
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 49454,
+      "x": 56,
+      "y": 23
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 45781,
+      "x": 58,
+      "y": 24
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 44826,
+      "x": 56,
+      "y": 25
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 42701,
+      "x": 57,
+      "y": 25
+    },
+    {
+      "is_coastal": false,
+      "is_fresh_water": false,
+      "is_river": false,
+      "value": 36890,
+      "x": 51,
+      "y": 18
+    }
+  ],
+  "total": 13,
+  "type": "get_settle_sites_result"
+}

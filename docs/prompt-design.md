@@ -1,101 +1,47 @@
-# Prompt Design Notes
+# What the player is told
 
-Extracted and preserved from earlier design work. Use this when iterating on the system prompt and turn briefing. The specific tools and file references are outdated — the design principles are not.
+How the instructions, the briefing and the replies to orders are written, and why. Read it before you change any of them. The rules come from `target-architecture.md` (D9) and `MODEL_WELFARE.md`.
 
-> **v2 changes** (see [`target-architecture.md`](target-architecture.md)): the system prompt becomes the agent workspace instruction file. The turn briefing becomes the view that `end_turn` returns. Memory becomes files in the agent workspace that the agent reads and writes itself, so the Game Server does not inject recaps, strategy, or lessons. The instruction text can only *influence* the LLM. Nothing is mandatory, and the harness makes no choices for it.
+## Where the text lives
 
----
+| What | Where | When the model sees it |
+|---|---|---|
+| Instructions | `INSTRUCTIONS` in `python/play/harness.py` | Always. They outlast every summary |
+| "Your game": civilization, leader, trait, uniques, settings | `views.about`, added to the instructions by the launcher, and in `get_empire` | Always |
+| Tool descriptions | Docstrings in `python/game_server/server.py` | Always |
+| Briefing | `GameServer.briefing` and `views.briefing` | Returned by `end_turn` |
+| Replies to orders and refusals | `GameServer.unit_report`, `attack`, `_refusal` | After each order |
+| First message, and the one after a stop | `START` and `RESUME` in `harness.py` | Once for each session |
 
-## What the LLM Wants in the Turn Briefing
+## Rules
 
-**Always present (low token cost, high value):**
-- Current turn number
-- Civ name and leader identity
-- Brief status: cities, current research, gold, happiness
-- Notifications since last turn (events that happened while other civs played)
-- Pending decisions (tech choice, production needed, etc.)
-- (v1 only: last recaps, current strategy, top lessons. In v2 the agent keeps these in its own workspace files.)
+1. **State facts, never a move.** "A trade route is free" is a fact. "You should send a caravan" is not ours to say.
+2. **Invite, do not command.** The player owns its aims. No "your task is", no required notes or reviews.
+3. **Show what a person sees.** A choice comes with its effect, cost and time, as the tooltip has it. A name alone makes the model play from memory, and this mod differs from what it remembers.
+4. **Say what became of an order.** A person sees a worker stop and an enemy lose health. The model knows only what the reply says. A reply shows the unit as it now stands, so no second read is needed.
+5. **Say what waits silently.** The game insists on a few things only. The briefing lists what else is open in its own part, where it applies. A list in the instructions alone was forgotten within 15 turns.
+6. **Say each thing once.** The briefing stays in the context for the rest of the game, so a repeated line costs on every later turn. Notifications that repeat another part are left out. Choices appear when there is something to choose.
+7. **An error says what to do with it.** A refused attack says what stands on the tile. A refused end of turn lists what to settle.
+8. **Plain words.** No engine units (60 for one move), no raw JSON, no icon codes.
 
-**Available on demand via tools (do NOT dump in briefing):**
-- Detailed unit positions and status
-- City details (production, population, buildings)
-- Full tech tree and research progress
-- Diplomacy status
-- Map information
-- Victory progress breakdown
+## What the first long games showed
 
-**What the LLM does NOT want:**
-- Full game state dumps — too much cognitive load
-- Every unit's position listed out
-- Complete diplomatic history
-- Raw JSON dumps without framing
+From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each line led to a change.
 
----
+| Seen | Change |
+|---|---|
+| The model was never told its civilization, trait, uniques or the length of the game | "Your game" in the instructions, turn limit and scores at the top of the briefing |
+| Policies and production were lists of names | Effects, cost and upkeep next to each choice |
+| A worker that enemies had stopped was listed only as "needs orders", several turns in a row | The briefing says which work was not finished, or that it is finished |
+| An exploring scout ignored move orders | The unit line shows the automation, and a move ends it |
+| About one in four shots was refused, and the reply to a hit said nothing | Units and cities show what they can fire at, and the reply gives the damage |
+| 39 of 239 `end_turn` calls were refused, 37 of them sent together with orders. But 153 such calls worked, and each saved a round trip | The instructions say what sending it along means, and leave the choice to the player |
+| 11 and 14 turns without any order, with gold and a trade route unused | "Nothing. The turn can end." is gone, and the briefing lists purchases and trade routes that are open |
+| A later 15-turn game (Sonnet in Pi) never opened a city, 7 turns had no order, and a refused move did not say that the tile was water | The list of what is open moved from the instructions into the briefing, and a move that leads nowhere says what the tile is |
+| A 60-turn game (Sonnet in Pi) worked out hex neighbours by hand in most fights, sometimes wrongly | Every line of an own unit names the enemies next to it and two tiles away |
+| In the same game it was unsure whether healing or a promotion ends the turn, and got no reason for a refused upgrade | The tools say what healing and promotions cost, and `get_unit_actions` says why an upgrade is not possible |
 
-## Turn Briefing Format Principle
+## Checking a change
 
-Present state like RAM data — clear, structured, scannable. Not prose. Not a story. A concise header block followed by an invitation to act.
-
-Rough structure:
-```
-TURN [N]
-
-STATUS:
-  Civ / Leader / Cities / Gold / Happiness / Research
-
-RECENT EVENTS:
-  (last 2-3 notable events with turn numbers)
-
-PENDING:
-  (decisions that need to be made this turn)
-
-REMINDERS:
-  (1-2 relevant lessons or strategic notes)
-
----
-What will you do?
-```
-
----
-
-## Design Maxims
-
-These should inform both system prompt content and briefing structure:
-
-1. **Progressive Disclosure** — Start broad, drill down via tools when needed
-2. **Explicit over implicit** — Explain game mechanics and conventions; don't assume the LLM knows them. Give information, not orders.
-3. **Feedback loops** — Every action should have clear, immediate feedback
-4. **State caching** — Don't re-query unchanged data within a turn
-5. **Error clarity** — Clear error messages, not cryptic failures
-6. **Turn boundaries** — Make it unambiguous when a turn starts and ends
-7. **Memory persistence** — Lessons and strategy survive across turns and games
-8. **Tool simplicity** — One tool, one purpose
-
----
-
-## What the LLM Should NOT Do (Warn Explicitly in System Prompt)
-
-- Assume game state — query if unsure
-- End turn without checking for pending decisions (tech, production)
-- Ignore notifications and events
-- Move units without a specific destination and reason
-- Re-query the same state repeatedly within a turn
-- Forget important events — write them down in its notes
-
----
-
-## Memory and Context (v2)
-
-- **Memory**: files in the agent workspace that the agent owns (notes, strategy, lessons, whatever it chooses). The instruction file can suggest what to keep. Nothing is required.
-- **Context**: one long harness session per game. The harness does its own compaction. The agent's files are what survive compaction.
-- v1 had a journal with recaps, strategy, and lessons injected into every briefing, plus a planned forced lesson review. v2 removes both (see D9 and D11 in `target-architecture.md`).
-
----
-
-## Notes on Differences from Claude Plays Pokemon
-
-- **No visual screenshots** — use structured state from DLL instead
-- **Turn-based** — loop per turn, not per frame/action
-- **Clear turn boundaries** — explicit start/end vs. continuous action stream
-- **Different state** — cities/units/diplomacy vs. party/badges/map
-- **Longer horizon** — 500 turns vs. one playthrough; compression matters more
+- `python -m pytest game_server play` covers the text. `play/tests/test_harnesses.py` checks that each installed harness really sends the instructions.
+- Whether a change makes the play better only shows in games: same save, same player, several games for each side, then `python -m scorecard`. One game for each side proves nothing.

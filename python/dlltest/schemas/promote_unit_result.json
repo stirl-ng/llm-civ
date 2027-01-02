@@ -16,6 +16,9 @@
       ],
       "type": "object"
     },
+    "promoted": {
+      "type": "object"
+    },
     "request_id": {
       "type": "string"
     },
@@ -74,11 +77,9 @@
     }
   },
   "required": [
-    "error",
     "request_id",
     "success",
-    "type",
-    "unit"
+    "type"
   ],
   "title": "promote_unit_result",
   "type": "object"

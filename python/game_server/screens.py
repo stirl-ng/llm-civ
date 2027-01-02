@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
-from .views import Message, _hundredths, clean, hex_distance, wrap_width
+from .views import Message, _hundredths, clean, hex_distance, targets as target_list, unit, wrap_width
 
 YIELDS = ("food", "production", "gold", "science", "culture", "faith")
 
@@ -59,13 +59,14 @@ def foreign(r: Message, mine: Iterable[tuple[int, int]]) -> str:
         rows = []
         for item in items:
             distance = min((hex_distance(item["x"], item["y"], x, y, wrap_width(r)) for x, y in mine), default=None)
-            near = "" if distance is None else f", distance {distance} from your nearest unit or city"
+            near = "" if distance is None else f", distance {distance}"
             rows.append((distance or 0, item["y"], item["x"], f"- {_xy(item)}: {describe(item)}{near}"))
         return [row[3] for row in sorted(rows)]
 
     units = lines(r["units"], foreign_unit)
     cities = lines(r["cities"], foreign_city)
-    return "\n".join(["Units:", *(units or ["none in sight"]), "Cities:", *(cities or ["none known"])])
+    note = " (distance is from your nearest unit or city)" if mine and (units or cities) else ""
+    return "\n".join([f"Units{note}:", *(units or ["none in sight"]), "Cities:", *(cities or ["none known"])])
 
 
 def foreign_by_tile(r: Message) -> dict[tuple[int, int], list[str]]:
@@ -74,6 +75,49 @@ def foreign_by_tile(r: Message) -> dict[tuple[int, int], list[str]]:
         for item in items:
             here.setdefault((item["x"], item["y"]), []).append(describe(item))
     return here
+
+
+def target_names(r: Message) -> dict[tuple[int, int], str]:
+    """What an attack on a tile would hit, in short."""
+    return {(i["x"], i["y"]): clean(i["name"]) for items in (r["units"], r["cities"]) for i in items if i["at_war"]}
+
+
+def own_unit(u: Message, r: Message) -> str:
+    """A line for one of the player's units, with the enemies close to it: counting hexes by hand goes wrong."""
+    names, rings = target_names(r), {1: [], 2: []}
+    for (x, y), name in sorted(names.items()):
+        distance = hex_distance(u["x"], u["y"], x, y, wrap_width(r))
+        if distance in rings:
+            rings[distance].append(f"({x},{y}) {name}")
+    near = [f"{label}: {', '.join(rings[d])}" for d, label in ((1, "Next to it"), (2, "Two tiles away")) if rings[d]]
+    return unit(u, target_list(u.get("attack_targets", []), names), ". ".join(near))
+
+
+def own_units(units: Message, r: Message) -> str:
+    return "\n".join(own_unit(u, r) for u in units["units"]) or "You have no units."
+
+
+def enemy_near(r: Message, x: int, y: int, radius: int) -> bool:
+    return any(hex_distance(u["x"], u["y"], x, y, wrap_width(r)) <= radius for u in r["units"] if u["at_war"])
+
+
+def unused(status: Message, details: list[Message]) -> list[str]:
+    """What the player could use now and the game does not ask about. `details` are the city screens."""
+    lines = []
+    for c in details:
+        for currency in ("gold", "faith"):
+            costs = [p["cost"] for p in c.get("purchases", []) if p["yield"] == currency and p["can_buy_now"]]
+            if costs:
+                what = "unit or building" if len(costs) == 1 else "units and buildings"
+                lines.append(f"- {clean(c['name'])} can buy {len(costs)} {what} with {currency} now, from {min(costs)} {currency} (get_city)")
+        tiles = [t["cost"] for t in c.get("tiles_for_sale", []) if t["cost"] * 100 <= status["gold"]["current_times100"]]
+        if tiles:
+            lines.append(f"- {clean(c['name'])} can buy {len(tiles)} tile{'s' * (len(tiles) > 1)} now, from {min(tiles)} gold (get_city)")
+    trade = status.get("trade_routes", {})
+    free = trade.get("international_available", 0) - trade.get("international_used", 0)
+    if free > 0:
+        lines.append(f"- {free} trade route{'s' * (free > 1)} not in use")
+    return lines
 
 
 def positions(units: Message, cities: Message) -> list[tuple[int, int]]:
@@ -91,9 +135,13 @@ def _route_yields(y: Message) -> str:
     return "; ".join(f"{side}: {', '.join(parts)}" for side, parts in sides.items())
 
 
+_PLAIN_ORDERS = {"MISSION_SKIP", "MISSION_SLEEP", "COMMAND_DELETE"}  # order_unit has these
+
+
 def unit_actions(r: Message) -> str:
     lines = [f"{r['unit_name']} (unit {r['unit_id']}) can do this now:"]
-    for a in r["actions"]:
+    actions = [a for a in r["actions"] if a["action"] not in _PLAIN_ORDERS]
+    for a in actions:
         text = f"- {a['action']}: {clean(a['name'])}"
         for extra in (a.get("help"), a.get("note")):
             if extra:
@@ -112,7 +160,11 @@ def unit_actions(r: Message) -> str:
             lines.append("  Targets: " + " ".join(_xy(t) for t in targets))
         elif a.get("needs_target"):
             lines.append("  Needs x and y of a tile.")
-    return "\n".join(lines) if r["actions"] else f"{r['unit_name']} (unit {r['unit_id']}) has no actions now."
+    if not actions:
+        lines = [f"{r['unit_name']} (unit {r['unit_id']}) has no special actions now."]
+    if "upgrade_blocked" in r:
+        lines.append(f"Upgrade to {clean(r['upgrade_to'])} for {r['upgrade_cost']} gold is not possible now: {clean(r['upgrade_blocked'])}")
+    return "\n".join(lines)
 
 
 def settle_sites(r: Message) -> str:
@@ -120,11 +172,12 @@ def settle_sites(r: Message) -> str:
         return "There is no explored tile where you can found a city."
     lines = [
         f"{r['total']} explored tiles allow a city. These score highest in the game's own estimate for its computer "
-        "players, which weighs yields, resources and position. It does not know your plans."
+        "players, which weighs yields, resources and position. It does not know your plans. The best one counts as 100."
     ]
+    best = max(s["value"] for s in r["sites"]) or 1
     for s in r["sites"]:
         tags = _tags(s, is_coastal="coast", is_river="river", is_fresh_water="fresh water")
-        lines.append(f"- {_xy(s)}: {s['value']}" + (f" ({', '.join(tags)})" if tags else ""))
+        lines.append(f"- {_xy(s)}: {round(100 * s['value'] / best)}" + (f" ({', '.join(tags)})" if tags else ""))
     return "\n".join(lines)
 
 
@@ -188,6 +241,15 @@ def _quest(q: Message) -> str:
     if "leader_score" in q:
         text += f", you {q['your_score']}, leader {q['leader_score']}"
     return text + (f", {q['turns_left']} turns left" if "turns_left" in q else "")
+
+
+def scores(r: Message) -> str:
+    """The list of scores that a player always has in view."""
+    parts = [f"you {r['your_score']}"]
+    parts += [f"{clean(c['civilization'])} {c['score']}" + (" (at war with you)" if c["at_war"] else "")
+              for c in r["civilizations"]]
+    unmet = r["unmet_civilizations"]
+    return f"Scores: {', '.join(parts)}" + (f". Not met yet: {unmet}" if unmet else "")
 
 
 def diplomacy(r: Message) -> str:
@@ -255,6 +317,8 @@ def resources(r: Message) -> str:
 
 def _victory(v: Message) -> list[str]:
     lines = [f"## {clean(v['name'])}"]
+    if v.get("victory") == "VICTORY_TIME":
+        lines.append("When the turns run out, the highest score wins.")
     if "original_capitals" in v:
         lines.append("Original capitals that you know of:")
         lines += [
@@ -280,7 +344,8 @@ def _victory(v: Message) -> list[str]:
     elif "projects" in v:
         for p in v["projects"]:
             others = "".join(f", {clean(o['civilization'])} {o['done']}" for o in p["others"])
-            lines.append(f"- {clean(p['name'])} (needs {clean(p['technology'])}): you {p['done']}/{p['needed']}{others}")
+            needs = f" (needs {clean(p['technology'])})" if p["technology"] else ""
+            lines.append(f"- {clean(p['name'])}{needs}: you {p['done']}/{p['needed']}{others}")
     return lines
 
 
@@ -307,6 +372,6 @@ def tech_tree(r: Message, era: Optional[str] = None, known: bool = False) -> str
         if t["requires"]:
             text += f". Needs {', '.join(clean(n) for n in t['requires'])}"
         if t["unlocks"]:
-            text += f". Unlocks {', '.join(clean(n) for n in t['unlocks'])}"
+            text += f". Unlocks {', '.join(dict.fromkeys(clean(n) for n in t['unlocks']))}"
         lines.append(text)
     return "\n".join(lines) or f"No technology matches. Eras: {', '.join(eras)}"

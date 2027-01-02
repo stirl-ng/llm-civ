@@ -33,6 +33,7 @@ class NewGame:
     players: int = 2
     city_states: int = 2
     civ: Optional[str] = None  # None: random
+    map: Optional[str] = None  # name of a map script, such as Pangaea; None: what the game picks
 
 
 def lua_table(values: dict[str, Any]) -> str:

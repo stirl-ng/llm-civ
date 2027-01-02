@@ -7,7 +7,11 @@ run after the read tests (see conftest.pytest_collection_modifyitems).
 
 from __future__ import annotations
 
+import re
+
 import pytest
+
+from game_server.views import hex_distance, wrap_width
 
 pytestmark = [pytest.mark.smoke, pytest.mark.usefixtures("fresh_save")]
 
@@ -61,7 +65,9 @@ def test_unit_alert(call):
 def test_unit_heal_refused_at_full_health(call):
     warrior = unit_named(call, "Warrior")
     assert warrior["damage"] == 0
-    assert_refused(result(call, "unit_heal", unit_id=warrior["id"]), "CANNOT_HEAL")
+    response = result(call, "unit_heal", unit_id=warrior["id"])
+    assert_refused(response, "CANNOT_HEAL")
+    assert response["error"]["message"] == "This unit is not hurt"
 
 
 def test_unit_skip(call):
@@ -95,7 +101,9 @@ def test_move_unit(call):
 
 def test_unit_auto_explore(call):
     scout = unit_named(call, "Scout")
-    assert result(call, "unit_auto_explore", unit_id=scout["id"])["success"] is True
+    response = result(call, "unit_auto_explore", unit_id=scout["id"])
+    assert response["success"] is True, response
+    assert response["state_delta"] == {"unit_id": scout["id"], "automate": "explore"}
 
 
 def test_unit_build(call):
@@ -156,7 +164,25 @@ def test_unit_ranged_attack_refused_for_melee(call):
     warrior = unit_named(call, "Warrior")
     target = [warrior["x"] + 1, warrior["y"]]
     response = result(call, "unit_ranged_attack", unit_id=warrior["id"], target=target)
-    assert response.get("success") is False, response
+    assert_refused(response, "CANNOT_ATTACK")
+    assert response["error"]["message"] == "This unit has no ranged attack"
+
+
+def test_unit_ranged_attack_says_how_far_the_target_is(call):
+    world = call("get_visible_tiles", "visible_tiles_result")
+    fired = False
+    for unit in units_by_id(call).values():
+        # Far away on any map, and on the map
+        target = [(unit["x"] + world["map_width"] // 2) % world["map_width"], unit["y"]]
+        response = result(call, "unit_ranged_attack", unit_id=unit["id"], target=target)
+        assert_refused(response, "CANNOT_ATTACK")
+        found = re.match(r"Out of range: the target is (\d+) tiles away and this unit fires (\d+)$", response["error"]["message"])
+        if found:
+            fired = True
+            assert int(found[1]) == hex_distance(unit["x"], unit["y"], *target, wrap_width(world))
+            assert 1 <= int(found[2]) <= 4, "no unit of the early game fires further"
+    if not fired:
+        pytest.skip("no unit with a ranged attack in this save")
 
 
 def test_declare_war_on_self_refused(call, game):

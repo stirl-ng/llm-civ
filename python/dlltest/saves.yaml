@@ -10,3 +10,9 @@ saves:
     file: saves/base.Civ5Save
     game_id: 696192423
     turn: 12
+  # For mod version 152, which cannot load version 149 saves (base). An autosave
+  # from the end of turn 20: the harness waits until turn 21 starts.
+  base_v152:
+    file: saves/base_v152.Civ5Save
+    game_id: 1198177387
+    turn: 21

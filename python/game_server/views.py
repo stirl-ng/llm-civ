@@ -45,9 +45,21 @@ _BLOCKERS = {
 }
 
 
+# Icons that the game puts in the place of a word, as in "Palace provides +1 [ICON_GOLD], [ICON_CULTURE]"
+ICONS = {
+    "FOOD": "Food", "PRODUCTION": "Production", "GOLD": "Gold", "RESEARCH": "Science", "CULTURE": "Culture",
+    "PEACE": "Faith", "TOURISM": "Tourism", "HAPPINESS_1": "Happiness", "HAPPINESS_4": "Unhappiness",
+    "GOLDEN_AGE": "Golden Age", "GREAT_PEOPLE": "Great People", "STRENGTH": "Strength", "RANGE_STRENGTH": "Ranged Strength",
+    "MOVES": "Moves", "CITIZEN": "Citizen", "TRADE": "Trade",
+}
+
+
 def clean(text: str) -> str:
     """Remove Civ V markup: [ICON_FOOD], [COLOR_X]..[ENDCOLOR], [LINK=..]..[\\LINK]."""
     text = text.replace("[NEWLINE]", " ")
+    text = re.sub(r"\[(?:COLOR|ENDCOLOR|LINK|\\LINK|/LINK|TAB)[^\]]*\]", "", text)
+    # Before a word the icon only repeats it. Without one, the icon is the word.
+    text = re.sub(r"\[ICON_(\w+)\](?=\s*(?:[^\w\s]|$))", lambda m: ICONS.get(m[1], ""), text)
     text = re.sub(r"\[(?:ICON_|COLOR|ENDCOLOR|LINK|\\LINK|/LINK|TAB)[^\]]*\]", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
@@ -57,8 +69,35 @@ def _hundredths(value: Optional[int], sign: bool = False) -> str:
     return f"{number:+g}" if sign else f"{number:g}"
 
 
-def _moves(value: int) -> str:
+def _rounded(value: Optional[int], sign: bool = False) -> str:
+    number = round((value or 0) / 100, 1)
+    return f"{number:+g}" if sign else f"{number:g}"
+
+
+def _turns(count: int) -> str:
+    return f"{count} turn{'' if count == 1 else 's'}"
+
+
+def moves(value: int) -> str:
     return f"{round(value / MOVE_DENOMINATOR, 1):g}"
+
+
+def about(start: Message, max_turns: Optional[int]) -> str:
+    """What the game shows before the first turn: who you are, and the settings."""
+    lines = ["## Your game", "", f"You are {clean(start['leader'])}, leader of the {clean(start['civilization'])}."]
+    if trait := clean(start.get("trait_description", "")):
+        lines.append(f"- Your trait: {trait}")
+    for item in start.get("unique_details") or [{"name": name} for name in start.get("uniques", [])]:
+        instead = f", in place of {clean(item['replaces'])}" if "replaces" in item else ""
+        text = clean(item.get("help", ""))
+        lines.append(f"- Only you have: {clean(item['name'])}{instead}" + (f". {text}" if text else ""))
+    settings = [f"{label} {clean(start[key])}" for key, label in
+                (("difficulty", "difficulty"), ("speed", "speed"), ("map_size", "map size")) if start.get(key)]
+    if max_turns:
+        settings.append(f"{max_turns} turns at most")
+    if settings:
+        lines.append(f"- Settings: {', '.join(settings)}")
+    return "\n".join(lines)
 
 
 def empire(s: Message) -> str:
@@ -70,18 +109,19 @@ def empire(s: Message) -> str:
         age_text = f"{_hundredths(age['progress_times100'])}/{age['progress_threshold']} progress"
     trade = s.get("trade_routes", {})
     return "\n".join([
-        f"Gold: {_hundredths(gold['current_times100'])} ({_hundredths(gold['per_turn_times100'], True)} per turn)",
-        f"Science: {_hundredths(s['science']['per_turn_times100'], True)} per turn",
-        f"Culture: {_hundredths(culture['current_times100'])}/{culture['next_policy_cost']} to next policy "
-        f"({_hundredths(culture['per_turn_times100'], True)} per turn)",
-        f"Faith: {_hundredths(faith['current_times100'])} ({_hundredths(faith['per_turn_times100'], True)} per turn)",
+        f"Gold: {_rounded(gold['current_times100'])} ({_rounded(gold['per_turn_times100'], True)} per turn)",
+        f"Science: {_rounded(s['science']['per_turn_times100'], True)} per turn",
+        f"Culture: {_rounded(culture['current_times100'])}/{culture['next_policy_cost']} to next policy "
+        f"({_rounded(culture['per_turn_times100'], True)} per turn)",
+        f"Faith: {_rounded(faith['current_times100'])} ({_rounded(faith['per_turn_times100'], True)} per turn)",
         f"Happiness: {happy['excess']:+d}" + (" (empire is unhappy)" if happy["is_empire_unhappy"] else ""),
         f"Golden age: {age_text}",
-        f"Trade routes: {trade.get('international_used', 0)} used, {trade.get('international_available', 0)} available",
+        f"Trade routes: {trade.get('international_used', 0)} of {trade.get('international_available', 0)} in use",
     ])
 
 
-def city(c: Message) -> str:
+def city(c: Message, before: Optional[str] = None, targets: str = "", focus: str = "") -> str:
+    """`before` is what it produced when the agent last looked. `targets` is what it can fire at now."""
     food, y = c.get("food") or {}, c.get("yields_per_turn") or {}
     prod = c.get("production")
     tags = [t for t, on in (("capital", c.get("is_capital")), ("puppet", c.get("is_puppet"))) if on]
@@ -92,18 +132,23 @@ def city(c: Message) -> str:
         turns = food.get("turns_to_growth")
         surplus = y.get("food_times100", 0)
         if surplus > 0 and turns is not None and turns >= 0:
-            line += f" (grows in {turns} turns)"
+            line += f" (grows in {_turns(turns)})"
         else:
-            line += " (not growing)"
-    line += f", strength {_hundredths(c.get('strength'))}"
-    line += (
-        f"\n  Producing: {prod['name']}, {prod['turns_left']} turns left" if prod else "\n  Producing: nothing"
-    )
+            line += " (starving)" if surplus < 0 else " (not growing)"
+    line += f", strength {_rounded(c.get('strength'))}"
+    if prod:
+        line += f"\n  Producing: {prod['name']}, {_turns(prod['turns_left'])} left"
+    else:
+        line += "\n  Producing: nothing" + (f". It was producing {before}" if before else "")
     if y:
         names = ("food", "production", "gold", "science", "culture", "faith")
         line += "\n  Per turn: " + ", ".join(
-            f"{_hundredths(y.get(f'{n}_times100'), True)} {n}" for n in names
+            f"{_rounded(y[f'{n}_times100'], True)} {n}" for n in names if y.get(f"{n}_times100")
         )
+    if focus:
+        line += f". Citizens focus on: {focus.replace('_', ' ')}"
+    if targets:
+        line += f"\n  Can fire at: {targets}"
     return line
 
 
@@ -111,41 +156,61 @@ def cities(r: Message) -> str:
     return "\n".join(city(c) for c in r["cities"]) or "You have no cities."
 
 
-def unit(u: Message) -> str:
+_ACTIVITIES = {"HOLD": "holding for this turn", "HEAL": "healing", "SENTRY": "on alert", "INTERCEPT": "ready to intercept"}
+_AUTOMATED = {"explore": "exploring by itself", "build": "improving land by itself"}
+
+
+def unit(u: Message, targets: str = "", near: str = "") -> str:
+    """`targets` is what it can fire at now, and `near` the enemies close to it."""
     line = f"{u['unit_type_name']} (unit {u['id']}) at ({u['x']},{u['y']})"
-    line += f", moves {_moves(u['moves_remaining'])}/{_moves(u['max_moves'])}"
+    line += f", moves {moves(u['moves_remaining'])}/{moves(u['max_moves'])}"
     if u.get("damage"):
         line += f", health {u['max_hit_points'] - u['damage']}/{u['max_hit_points']}"
     if u.get("is_combat_unit"):
+        if u.get("strength"):
+            line += f", strength {u['strength']}"
+        if u.get("ranged_strength"):
+            line += f", ranged {u['ranged_strength']} (range {u['range']})"
         line += f", level {u['level']}, {u['experience']} XP"
     activity = u.get("activity", "AWAKE")
-    if activity == "MISSION":
+    if "automated" in u:
+        line += f", {_AUTOMATED.get(u['automated'], 'acting by itself')}"
+    elif activity == "MISSION":
         doing = u.get("mission", "mission").removeprefix("MISSION_").replace("_", " ").lower()
         if target := u.get("mission_target"):
             doing += f" ({target['x']},{target['y']})"
         elif build := u.get("build_name"):
             doing += f": {clean(build)}"
         line += f", on a mission: {doing}"
+    elif activity == "SLEEP":  # the game uses the same state for both
+        line += ", fortified or asleep" if u.get("is_combat_unit") else ", asleep"
     elif activity != "AWAKE":
-        line += f", {activity.lower()}"
+        line += f", {_ACTIVITIES.get(activity, activity.lower())}"
     if u.get("promotion_ready"):
         line += ", promotion ready"
     if u.get("is_embarked"):
         line += ", embarked"
     if u.get("is_trespassing"):
         line += f", trespassing in player {u.get('territory_owner')}'s land"
-    return line
+    return line + (f", can fire at {targets}" if targets else "") + (f". {near}" if near else "")
 
 
-def units(r: Message) -> str:
-    return "\n".join(unit(u) for u in r["units"]) or "You have no units."
+def unlocks(tree: Message) -> dict[str, str]:
+    """What each technology gives, by its name."""
+    return {clean(t["name"]): ", ".join(dict.fromkeys(clean(u) for u in t["unlocks"])) for t in tree.get("techs", [])}
 
 
-def research(r: Message) -> str:
+def current_research(r: Message) -> str:
     now = r.get("current_research")
-    line = f"Researching: {now['name']}, {now['turns_left']} turns left" if now else "Researching: nothing"
-    options = ", ".join(f"{t['name']} (tech {t['id']}, {t['turns']} turns)" for t in r["available_techs"])
-    return f"{line}\nAvailable: {options or 'none'}"
+    return f"Researching: {now['name']}, {_turns(now['turns_left'])} left" if now else "Researching: nothing"
+
+
+def research(r: Message, gives: dict[str, str]) -> str:
+    lines = [current_research(r), "You can research now:" if r["available_techs"] else "Nothing can be researched now."]
+    for t in r["available_techs"]:
+        unlocked = gives.get(clean(t["name"]))
+        lines.append(f"- {t['name']} (tech {t['id']}, {_turns(t['turns'])})" + (f": {unlocked}" if unlocked else ""))
+    return "\n".join(lines)
 
 
 def blocker(b: Message) -> str:
@@ -163,7 +228,8 @@ def blockers(r: Message) -> str:
     return "\n".join(f"- {blocker(b)}" for b in r["blockers"]) or "Nothing. The turn can end."
 
 
-def decisions(r: Message) -> str:
+def decisions(r: Message, gives: Optional[dict[str, str]] = None) -> str:
+    """`gives` is what each technology unlocks."""
     parts = []
     for decision in r["decisions"]:
         how = f"use {decision['tool']}" if "tool" in decision else f'choose_decision(kind="{decision["kind"]}", option=...)'
@@ -175,6 +241,8 @@ def decisions(r: Message) -> str:
                 if group:
                     lines.append(f"{clean(group)}:")
             text = clean(option.get("help", ""))
+            if not text and (unlocked := (gives or {}).get(clean(option["name"]))):
+                text = f"Unlocks {unlocked}"
             lines.append(f"- {option['option']}: {clean(option['name'])}" + (f". {text}" if text else ""))
         parts.append("\n".join(lines))
     return "\n\n".join(parts) or "No special decisions wait for you."
@@ -237,21 +305,92 @@ def events(items: Iterable[Message]) -> str:
     return "\n".join(f"- {event(m)}" for m in items)
 
 
+# Notifications that repeat what the briefing says elsewhere: an empty production or research, a promotion, a target.
+_REPEATED = re.compile(
+    r"is ready for a new construction project|What would you like to research next|^Choose Research|^May adopt Policy"
+    r"|^Unit Promotion|can fire upon an enemy|^An Enemy is Near"
+)
+
+
+def news(items: Iterable[Message]) -> list[Message]:
+    """Leave out what the briefing shows in another place. get_events still has all of it."""
+    return [m for m in items if m["type"] != "notification" or not _REPEATED.search(clean(m.get("summary", "")))]
+
+
+def targets(places: Iterable[Message], others: dict[tuple[int, int], str]) -> str:
+    """Tiles that can be fired at, with what stands there. `others` has the names by tile."""
+    return ", ".join(f"({p['x']},{p['y']})" + (f" {others[p['x'], p['y']]}" if (p["x"], p["y"]) in others else "")
+                     for p in places)
+
+
 def briefing(
-    turn: int, new: list[Message], status: Message, city_reply: Message,
-    unit_reply: Message, tech_reply: Message, blocker_reply: Message, foreign: str,
+    turn: int, max_turns: Optional[int], scores: str, new: list[Message], status: Message, city_lines: list[str],
+    waiting: list[str], busy: list[str], foreign: str, research_text: str, blocker_reply: Message,
+    unused: list[str],
 ) -> str:
+    """`waiting` and `busy` are the lines of the units that need orders, and of the others.
+
+    `unused` is what the game does not ask about.
+    """
     date = f" ({status['turn_string']})" if status.get("turn_string") else ""
-    return "\n\n".join([
-        f"# Turn {turn}{date}",
-        f"## Since you last looked\n{events(new) or 'Nothing new.'}",
+    limit = f" of {max_turns}" if max_turns else ""
+    unit_lines = (["Need orders:", *waiting] if waiting else []) + (["Need no orders now:", *busy] if busy else [])
+    # The units that need orders have their own list.
+    stops = [f"- {blocker(b)}" for b in blocker_reply["blockers"] if not _needs_orders(b)]
+    if waiting:
+        stops.append(f"- {len(waiting)} unit{'s' * (len(waiting) > 1)} above need{'s' * (len(waiting) == 1)} orders")
+    parts = [
+        f"# Turn {turn}{limit}{date}\n{scores}",
+        f"## Since you last looked\n{events(news(new)) or 'No news.'}",
         f"## Empire\n{empire(status)}",
-        f"## Cities\n{cities(city_reply)}",
-        f"## Units\n{units(unit_reply)}",
+        "## Cities\n" + ("\n".join(city_lines) or "You have no cities."),
+        "## Units\n" + ("\n".join(unit_lines) or "You have no units."),
         f"## Foreign units in sight, and foreign cities\n{foreign}",
-        f"## Research\n{research(tech_reply)}",
-        f"## Must be settled before the turn can end\n{blockers(blocker_reply)}",
-    ])
+        f"## Research\n{research_text}",
+    ]
+    if unused:
+        parts.append("## Open, but the turn does not wait for it\n" + "\n".join(unused))
+    parts.append("## Before the turn can end\n" + ("\n".join(stops) or "The game waits for nothing else."))
+    return "\n\n".join(parts)
+
+
+def _needs_orders(b: Message) -> bool:
+    return "unit_id" in b and b["type"].removeprefix("ENDTURN_BLOCKING_") in ("UNITS", "UNIT_NEEDS_ORDERS")
+
+
+def needing_orders(r: Message) -> set[int]:
+    return {b["unit_id"] for b in r["blockers"] if _needs_orders(b)}
+
+
+def taken_back(m: Message) -> str:
+    """Why the game did not let the turn end after all."""
+    if "unit_id" in m:
+        return f"{blocker({**m, 'type': m.get('reason', '')})}."
+    return f"{m.get('reason', 'it gave no reason')}."
+
+
+def things_at(r: Message, x: int, y: int) -> dict[str, Message]:
+    """The foreign units and the city on a tile, by name."""
+    found = {}
+    for kind in ("units", "cities"):
+        for thing in r[kind]:
+            if (thing["x"], thing["y"]) == (x, y) and "hit_points" in thing:
+                found[f"{clean(thing['name'])} of {clean(thing['owner_name'])}"] = thing
+    return found
+
+
+def fight(before: dict[str, Message], after: dict[str, Message]) -> str:
+    """What an attack did to those on the tile."""
+    parts = []
+    for name, thing in before.items():
+        if name not in after:
+            parts.append(f"{name} is no longer there")
+        elif after[name]["hit_points"] == thing["hit_points"]:
+            parts.append(f"{name} has health {thing['hit_points']}/{thing['max_hit_points']}, no change seen yet")
+        else:
+            now = after[name]
+            parts.append(f"{name} went from health {thing['hit_points']} to {now['hit_points']}/{now['max_hit_points']}")
+    return "; ".join(parts) + "." if parts else ""
 
 
 # --- Map -------------------------------------------------------------------
@@ -338,53 +477,91 @@ def _named(items: list[Message], label: str) -> str:
 
 
 def policies(r: Message) -> str:
+    open_now = {b["id"]: clean(b["name"]) for b in r["unlocked_branches"]}
+
+    def choices(items: list[Message], label: str) -> list[str]:
+        lines = []
+        for i in items:
+            branch = f", in {open_now[i['branch_id']]}" if i.get("branch_id") in open_now else ""
+            text = clean(i.get("help", ""))
+            lines.append(f"- {clean(i['name'])} ({label} {i['id']}{branch})" + (f": {text}" if text else ""))
+        return lines or ["none"]
+
+    adopted = dict.fromkeys(clean(p["name"]) for p in r["adopted_policies"])
     return "\n".join([
         f"Culture: {r['culture']}/{r['next_policy_cost']}",
-        f"Policies you can adopt: {_named(r['adoptable_policies'], 'policy')}",
-        f"Branches you can open: {_named(r['unlockable_branches'], 'branch')}",
+        "Policies you can adopt:", *choices(r["adoptable_policies"], "policy"),
+        "Branches you can open:", *choices([b for b in r["unlockable_branches"] if b["id"] not in open_now], "branch"),
         f"Open branches: {_named(r['unlocked_branches'], 'branch')}",
-        f"Adopted: {_named(r['adopted_policies'], 'policy')}",
+        f"Adopted: {', '.join(adopted) or 'none'}",
     ])
+
+
+def _facts(i: Message) -> str:
+    """What the tooltip of a unit or a building says."""
+    facts = []
+    if "cost" in i:
+        facts.append(f"{i['cost']} production" + (f", {i['progress']} done" if i.get("progress") else ""))
+    for key, text in (("strength", "strength {}"), ("ranged_strength", "ranged {}"), ("range", "range {}"),
+                      ("moves", "{} moves"), ("maintenance", "{} gold upkeep"), ("specialist_slots", "{} specialist places")):
+        if i.get(key):
+            facts.append(text.format(i[key]))
+    facts += [f"{v:+d} {k}" for k, v in i.get("yields", {}).items()]
+    facts += [f"{v:+d}% {k}" for k, v in i.get("yield_percent", {}).items()]
+    if i.get("happiness"):
+        facts.append(f"{i['happiness']:+d} happiness")
+    if i.get("is_world_wonder"):
+        facts.append("world wonder")
+    text = clean(i.get("help", ""))
+    return ", ".join(facts) + (". " if facts and text else "") + text
 
 
 def production(r: Message) -> str:
     now = r.get("current_production")
     lines = [
         f"{r['city_name']} (city {r['city_id']}) is producing "
-        + (f"{clean(now['name'])}, {now['turns_remaining']} turns left" if now else "nothing")
+        + (f"{clean(now['name'])}, {_turns(now['turns_remaining'])} left" if now else "nothing")
     ]
     groups = (
         ("unit", "trainable_units"), ("building", "constructable_buildings"),
         ("project", "creatable_projects"), ("process", "maintainable_processes"),
     )
     for order_type, key in groups:
-        items = ", ".join(
-            f"{clean(i['name'])} (item {i['id']}" + (f", {i['turns']} turns)" if "turns" in i else ")")
-            for i in r.get(key, [])
-        )
-        lines.append(f"order_type {order_type}: {items or 'none'}")
+        if items := r.get(key, []):
+            lines.append(f"order_type {order_type}:")
+        for i in items:
+            facts = _facts(i)
+            lines.append(f"- {clean(i['name'])} (item {i['id']}" + (f", {_turns(i['turns'])})" if "turns" in i else ")")
+                         + (f": {facts}" if facts else ""))
     return "\n".join(lines)
 
 
 def reachable(r: Message) -> str:
     lines = [f"Unit {r['unit_id']} at ({r['unit_position']['x']},{r['unit_position']['y']}), "
-             f"moves {_moves(r['moves_remaining'])}"]
+             f"moves {moves(r['moves_remaining'])}"]
     for t in r["tiles"]:
         if t["can_attack"]:
             lines.append(f"({t['x']},{t['y']}): can attack")
         elif t["can_enter"]:
-            lines.append(f"({t['x']},{t['y']}): {_moves(t['moves_left'])} moves left on arrival")
+            lines.append(f"({t['x']},{t['y']}): {moves(t['moves_left'])} moves left on arrival")
     return "\n".join(lines)
 
 
+def _build(b: Message) -> str:
+    facts = [_turns(b["turns"])] if b.get("turns") else []
+    facts += [f"{v:+d} {k}" for k, v in b.get("yield_change", {}).items()]
+    return f"{clean(b['build_name'])} (build_type {b['build_type']}" + "".join(f", {f}" for f in facts) + ")"
+
+
+def builds_here(r: Message) -> str:
+    return ", ".join(_build(b) for t in r["tiles"] for b in t["available_builds"]) or "nothing now"
+
+
 def build_options(r: Message) -> str:
-    lines = []
-    for t in r["tiles"]:
-        builds = ", ".join(
-            f"{clean(b['build_name'])} (build_type {b['build_type']})" for b in t["available_builds"]
-        )
-        if builds:
-            lines.append(f"({t['x']},{t['y']}): {builds}")
+    lines = [
+        f"({t['x']},{t['y']}): {', '.join(_build(b) for b in t['available_builds'])}"
+        for t in r["tiles"] if t["available_builds"]
+    ]
     return "\n".join(lines) or "Nothing to build in this area."
 
 

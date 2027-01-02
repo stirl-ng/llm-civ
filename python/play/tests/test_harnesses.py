@@ -115,7 +115,8 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
 
 def asked_for_summary(request) -> bool:
     talk = [m for m in request.get("messages") or request["input"] if m.get("type") not in ("additional_tools", "reasoning")]
-    return "summar" in json.dumps([talk, request.get("system"), request.get("instructions")]).lower()
+    text = json.dumps([talk, request.get("system"), request.get("instructions")])
+    return "summar" in text.replace(json.dumps(INSTRUCTIONS.strip())[1:-1], "").lower()  # our own text says the word
 
 
 @pytest.mark.parametrize("who", ["gpt"], indirect=True)

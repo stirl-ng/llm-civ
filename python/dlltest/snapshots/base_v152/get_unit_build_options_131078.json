@@ -1,0 +1,123 @@
+{
+  "success": true,
+  "tiles": [
+    {
+      "available_builds": [
+        {
+          "build_name": "Chop Down a [LINK=FEATURE_FOREST]Forest[\\LINK]",
+          "build_type": 15,
+          "turns": 3,
+          "yield_change": {
+            "food": 1,
+            "production": -1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": 5,
+      "terrain_type": 0,
+      "x": 51,
+      "y": 16
+    },
+    {
+      "available_builds": [
+        {
+          "build_name": "Chop Down a [LINK=FEATURE_FOREST]Forest[\\LINK]",
+          "build_type": 15,
+          "turns": 3,
+          "yield_change": {
+            "food": 1,
+            "production": -1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": 5,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 17
+    },
+    {
+      "available_builds": [
+        {
+          "build_name": "Construct a [LINK=IMPROVEMENT_MINE]Mine[\\LINK]",
+          "build_type": 3,
+          "improvement_name": "Mine",
+          "turns": 5,
+          "yield_change": {
+            "production": 1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": -1,
+      "resource_name": "Silver",
+      "resource_type": 16,
+      "terrain_type": 0,
+      "x": 53,
+      "y": 18
+    },
+    {
+      "available_builds": [
+        {
+          "build_name": "Construct a [LINK=IMPROVEMENT_MINE]Mine[\\LINK]",
+          "build_type": 3,
+          "improvement_name": "Mine",
+          "turns": 5,
+          "yield_change": {
+            "production": 1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": -1,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 20
+    },
+    {
+      "available_builds": [
+        {
+          "build_name": "Construct a [LINK=IMPROVEMENT_FARM]Farm[\\LINK]",
+          "build_type": 2,
+          "improvement_name": "Farm",
+          "turns": 5,
+          "yield_change": {
+            "food": 1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": -1,
+      "terrain_type": 0,
+      "x": 55,
+      "y": 18
+    },
+    {
+      "available_builds": [
+        {
+          "build_name": "Construct a [LINK=IMPROVEMENT_MINE]Mine[\\LINK]",
+          "build_type": 3,
+          "improvement_name": "Mine",
+          "turns": 5,
+          "yield_change": {
+            "production": 1
+          }
+        }
+      ],
+      "current_improvement": -1,
+      "feature_type": -1,
+      "resource_name": "Silver",
+      "resource_type": 16,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 20
+    }
+  ],
+  "type": "unit_build_options_result",
+  "unit_id": 131078,
+  "unit_position": {
+    "x": 54,
+    "y": 19
+  }
+}

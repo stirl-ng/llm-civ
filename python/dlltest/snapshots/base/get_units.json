@@ -21,6 +21,7 @@
         "terrain_type": 1
       },
       "promotion_ready": false,
+      "strength": 8,
       "territory_owner": 0,
       "unit_type": 83,
       "unit_type_name": "Warrior",
@@ -45,6 +46,7 @@
         "terrain_type": 1
       },
       "promotion_ready": false,
+      "strength": 5,
       "territory_owner": 0,
       "unit_type": 82,
       "unit_type_name": "Scout",
@@ -69,6 +71,7 @@
         "terrain_type": 1
       },
       "promotion_ready": false,
+      "strength": 0,
       "territory_owner": 0,
       "unit_type": 1,
       "unit_type_name": "Worker",
