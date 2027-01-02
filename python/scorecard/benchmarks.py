@@ -23,9 +23,12 @@ FLOORS = {
     100: {"cities": 4, "citizens": 30, "workers": 3, "production": 50, "science": 75, "finished": 30},
 }
 
-# A run clearly falls short when it misses this many of the six at one check, on turn 40 or later.
+# A run falls short when it misses this many of the six, from turn 40 on.
 CLEAR_MISSES = 4
 FIRST_VERDICT = 40
+
+# It then plays on for this many turns, so that the log shows how the failure develops. Then it is not worth more.
+EXTRA_TURNS = 10
 
 
 def checks(speed: str) -> dict[int, dict[str, int]]:
