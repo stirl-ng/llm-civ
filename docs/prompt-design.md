@@ -41,6 +41,22 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 | A 60-turn game (Sonnet in Pi) worked out hex neighbours by hand in most fights, sometimes wrongly | Every line of an own unit names the enemies next to it and two tiles away |
 | In the same game it was unsure whether healing or a promotion ends the turn, and got no reason for a refused upgrade | The tools say what healing and promotions cost, and `get_unit_actions` says why an upgrade is not possible |
 
+## The map as a picture
+
+`get_map_image` draws the map from the game's data (`game_server/map_image.py`), so nothing changes on the screen. `get_map` has the same tiles as text, with yields.
+
+| Picture | Claude | GPT | The same tiles as text |
+|---|---|---|---|
+| Radius 2 | 304 tokens | 286 | 1,700 characters |
+| Radius 4, 912 x 776 pixels | 924 | 870 | 4,500 |
+| Whole duel map, turn 35 | 2,304 | 2,117 | 13,900 |
+
+- Token counts follow from the size: 28-pixel patches for Claude, 32-pixel patches times 1.2 for GPT-6 (the figure for `gpt-6-astra`, not checked for other models).
+- Claude Code and Pi pass the picture on unchanged up to 2000 pixels, and shrink a wider one to JPEG. So no picture is wider.
+- In Codex, GPT calls tools from a script, and gets a picture only if the script says `image(...)`. Codex tells it so. With `text(...)` it gets the data as letters, which is useless and long.
+- The list of units and cities with IDs comes along as text, because reading a position off a picture can go wrong.
+- Whether the picture makes the play better is not known yet. `--without get_map_image` gives the other side of a comparison.
+
 ## Checking a change
 
 - `python -m pytest game_server play` covers the text. `play/tests/test_harnesses.py` checks that each installed harness really sends the instructions.

@@ -13,10 +13,10 @@ import time
 from typing import Any, Literal, Optional
 
 from mcp.server import MCPServer
-from mcp.server.mcpserver import Context
+from mcp.server.mcpserver import Context, Image
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import screens, views
+from . import map_image, screens, views
 from .bridge import Bridge, BridgeError, Message
 from .game_log import LOG_DIR, GameLog
 from .memory import Memory
@@ -645,6 +645,29 @@ def build_mcp(game: GameServer) -> MCPServer:
         cities = await game.ask("get_cities", player_id=game.player_id)
         others = screens.foreign_by_tile(await game.ask("get_foreign_presence"))
         return views.map_region(tiles, units, cities, others, x, y, max(0, min(radius, 12)))
+
+    @tool
+    async def get_map_image(x: int, y: int, radius: int = 4) -> list:
+        """A picture of the revealed map around a position, north up, and a list of the units and cities in it with their IDs.
+
+        Up to radius 5 each tile shows its coordinates, units, resource and [improvement]. Wider pictures, up to radius 20,
+        have symbols and the first letters of names, with the coordinates along the edges. get_map has the same tiles as
+        text, with yields.
+        Ground: green grassland, yellow plains, pale sand desert, grey-green tundra, white snow, light blue coast, dark blue
+        ocean, grey with a peak mountain. Darkened tiles are in fog, as last seen. Black is unexplored.
+        Symbols: brown mound hills, dark green triangle forest, green dot jungle, blue wave river along the tile, three
+        strokes marsh, blue dot oasis, light green dot flood plains, white dot ice, brown line road.
+        Boxes are cities and rounded labels are units, with their health when they are hurt. Blue is yours, red is at war
+        with you, purple is anyone else. Borders have the same colours."""
+        radius = max(0, min(radius, map_image.MAX_RADIUS))
+        tiles = await game.ask("get_visible_tiles")
+        units = await game.ask("get_units", player_id=game.player_id)
+        cities = await game.ask("get_cities", player_id=game.player_id)
+        foreign = await game.ask("get_foreign_presence")
+        picture = map_image.draw(tiles, units, cities, foreign, x, y, radius, game.player_id)
+        listed = map_image.contents(
+            units, cities, screens.foreign_by_tile(foreign), x, y, radius, views.wrap_width(tiles))
+        return [listed, Image(data=picture, format="png")]
 
     # --- Diplomacy, religion, events ------------------------------------------
 

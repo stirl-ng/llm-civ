@@ -23,11 +23,12 @@ CODE = re.compile(r'turn=(\d+), code=\W*(\w+)')
 class StandInModel(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, stop_on_turn: Optional[int] = None, tokens: int = 10):
+    def __init__(self, stop_on_turn: Optional[int] = None, tokens: int = 10, look: bool = False):
         super().__init__(("127.0.0.1", 0), _Handler)
         self.requests: list[Json] = []
         self.stop_on_turn = stop_on_turn  # stop once, on this turn, like a model that thinks it is done
         self.tokens = tokens  # how long it says, once, that the conversation is
+        self.look = look  # ask for one picture of the map before it ends a turn
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     @property
@@ -45,6 +46,9 @@ class StandInModel(ThreadingHTTPServer):
         codes = CODE.findall(text)
         if not codes:
             return "get_briefing", {}
+        if self.look:
+            self.look = False
+            return "get_map_image", {"x": 50, "y": 17, "radius": 2}
         turn, code = codes[-1]
         if int(turn) == self.stop_on_turn:
             self.stop_on_turn = None
@@ -150,7 +154,8 @@ class _Handler(BaseHTTPRequestHandler):
             item = {
                 "type": "custom_tool_call", "id": f"ctc_{uuid.uuid4().hex}", "call_id": f"call_{uuid.uuid4().hex}",
                 "namespace": "functions", "name": SCRIPT, "status": "completed",
-                "input": f"text(await tools.{name}({json.dumps(args)}))",
+                "input": f"const r = await tools.{name}({json.dumps(args)}); "
+                         "for (const c of r.content) c.type === 'image' ? image(c) : text(c.text);",
             }
         elif name:
             item = {
