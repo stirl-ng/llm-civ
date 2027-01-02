@@ -160,8 +160,8 @@ _ACTIVITIES = {"HOLD": "holding for this turn", "HEAL": "healing", "SENTRY": "on
 _AUTOMATED = {"explore": "exploring by itself", "build": "improving land by itself"}
 
 
-def unit(u: Message, targets: str = "") -> str:
-    """`targets` is what it can fire at now."""
+def unit(u: Message, targets: str = "", near: str = "") -> str:
+    """`targets` is what it can fire at now, and `near` the enemies close to it."""
     line = f"{u['unit_type_name']} (unit {u['id']}) at ({u['x']},{u['y']})"
     line += f", moves {_moves(u['moves_remaining'])}/{_moves(u['max_moves'])}"
     if u.get("damage"):
@@ -192,11 +192,7 @@ def unit(u: Message, targets: str = "") -> str:
         line += ", embarked"
     if u.get("is_trespassing"):
         line += f", trespassing in player {u.get('territory_owner')}'s land"
-    return line + (f", can fire at {targets}" if targets else "")
-
-
-def units(r: Message) -> str:
-    return "\n".join(unit(u) for u in r["units"]) or "You have no units."
+    return line + (f", can fire at {targets}" if targets else "") + (f". {near}" if near else "")
 
 
 def unlocks(tree: Message) -> dict[str, str]:

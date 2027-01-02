@@ -142,7 +142,10 @@ class GameServer:
     async def unit_report(self, unit_id: int, said: str = "Done.") -> str:
         """How the unit stands after an order, so that the agent need not ask."""
         unit = (await self.units()).get(unit_id)
-        return self.with_events(f"{said} {views.unit(unit) if unit else f'Unit {unit_id} is gone.'}")
+        return self.with_events(f"{said} {await self.unit_line(unit) if unit else f'Unit {unit_id} is gone.'}")
+
+    async def unit_line(self, unit: Message) -> str:
+        return screens.own_unit(unit, await self.ask("get_foreign_presence"))
 
     async def things_at(self, x: int, y: int) -> dict[str, Message]:
         return views.things_at(await self.ask("get_foreign_presence"), x, y)
@@ -241,7 +244,7 @@ class GameServer:
 
         idle, waiting, busy = views.needing_orders(blockers), [], []
         for u in units["units"]:
-            line = views.unit(u, views.targets(u.get("attack_targets", []), names))
+            line = screens.own_unit(u, others)
             if u["id"] in idle:
                 waiting.append(line + await self._why_idle(u))
             else:
@@ -517,7 +520,9 @@ def build_mcp(game: GameServer) -> MCPServer:
     @tool
     async def get_units() -> str:
         """Your units: position, moves, health, and what each one is doing."""
-        return views.units(await game.ask("get_units", player_id=game.player_id))
+        return screens.own_units(
+            await game.ask("get_units", player_id=game.player_id), await game.ask("get_foreign_presence")
+        )
 
     @tool
     async def move_unit(unit_id: int, x: int, y: int) -> str:
@@ -535,7 +540,7 @@ def build_mcp(game: GameServer) -> MCPServer:
         enemy = any(t["at_war"] for t in before.values()) and not walking
         hit = views.fight(before, await game.things_at(x, y)) if enemy else ""
         if unit and not hit and not walking and (unit["x"], unit["y"]) != (x, y):
-            return game.with_events(f"It is not on its way to ({x},{y}), which is {await game.tile(x, y)}. {views.unit(unit)}")
+            return game.with_events(f"It is not on its way to ({x},{y}), which is {await game.tile(x, y)}. {await game.unit_line(unit)}")
         return await game.unit_report(unit_id, f"Done. {hit}".strip())
 
     @tool
@@ -544,7 +549,8 @@ def build_mcp(game: GameServer) -> MCPServer:
 
         skip: do nothing this turn, and ask again on the next. sleep: stay until you give another order.
         fortify: stay until you give another order, with a growing defence bonus. alert: stay until an enemy comes near.
-        heal: rest until healthy. It needs a damaged unit that has not moved or fought this turn. pillage: wreck the improvement here.
+        heal: rest until healthy, a part of it between turns. It needs a damaged unit that has not
+        moved or fought this turn. Moving ends it. pillage: wreck the improvement here.
         auto_explore: explore on every turn until you give another order. found_city: settle here, which uses up the
         settler. delete: disband the unit for good.
         """
@@ -609,7 +615,8 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def promote_unit(unit_id: int, promotion_id: int) -> str:
-        """Give a unit one of the promotions it can choose."""
+        """Give a unit one of the promotions it can choose. This costs no moves and works at once, so the unit can still
+        act on the same turn."""
         reply = await game.order("promote_unit", unit_id=unit_id, promotion_id=promotion_id)
         return await game.unit_report(unit_id, f"Promoted: {reply.get('promoted', {}).get('name', promotion_id)}.")
 
@@ -617,7 +624,8 @@ def build_mcp(game: GameServer) -> MCPServer:
 
     @tool
     async def get_map(x: int, y: int, radius: int = 4) -> str:
-        """The revealed tiles around a position: terrain, resources, yields, improvements, owner, and all units and cities in view."""
+        """The revealed tiles around a position, nearest first: terrain, resources, yields, improvements, owner, and all
+        units and cities in view. Each has its distance, so radius=1 lists the six tiles next to the position."""
         tiles = await game.ask("get_visible_tiles")
         units = await game.ask("get_units", player_id=game.player_id)
         cities = await game.ask("get_cities", player_id=game.player_id)

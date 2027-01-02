@@ -38,6 +38,8 @@ From two 100-turn games on 2027-01-01 (Sonnet, one game for each tool set). Each
 | 39 of 239 `end_turn` calls were refused, 37 of them sent together with orders. But 153 such calls worked, and each saved a round trip | The instructions say what sending it along means, and leave the choice to the player |
 | 11 and 14 turns without any order, with gold and a trade route unused | "Nothing. The turn can end." is gone, and the briefing lists purchases and trade routes that are open |
 | A later 15-turn game (Sonnet in Pi) never opened a city, 7 turns had no order, and a refused move did not say that the tile was water | The list of what is open moved from the instructions into the briefing, and a move that leads nowhere says what the tile is |
+| A 60-turn game (Sonnet in Pi) worked out hex neighbours by hand in most fights, sometimes wrongly | Every line of an own unit names the enemies next to it and two tiles away |
+| In the same game it was unsure whether healing or a promotion ends the turn, and got no reason for a refused upgrade | The tools say what healing and promotions cost, and `get_unit_actions` says why an upgrade is not possible |
 
 ## Checking a change
 

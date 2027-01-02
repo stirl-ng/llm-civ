@@ -177,6 +177,29 @@ def test_unit_shows_its_strength_and_that_it_acts_by_itself():
     assert "ranged 7 (range 2)" in text and text.endswith("can fire at (51,18) Brute")
 
 
+def test_units_show_the_enemies_next_to_them(tmp_path):
+    async def play(_, dll, client):
+        dll.replies["get_foreign_presence"] = brute()
+        for tool, args in (("get_briefing", {}), ("get_units", {}), ("order_unit", {"unit_id": 1049, "order": "fortify"})):
+            _, text = await call(client, tool, **args)
+            line = next(row for row in text.splitlines() if "Scout (unit 1049)" in row)
+            # (50,18) is an even row, so (51,18) is its neighbor to the east.
+            assert line.endswith("Next to it: (51,18) Brute"), line
+        _, text = await call(client, "get_units")
+        assert "(unit 1002) at (49,17), moves 2/2, strength 8, level 1, 0 XP. Two tiles away: (51,18) Brute" in text, text
+        assert "Settler of Rome" not in text, "only enemies"
+    scene(tmp_path, play)
+
+
+def test_blocked_upgrade_says_why():
+    from game_server.screens import unit_actions
+
+    reply = {"unit_id": 7, "unit_name": "Archer", "actions": [], "upgrade_to": "Composite Bowman", "upgrade_cost": 110,
+             "upgrade_blocked": "[COLOR_RED]You must be in your own territory.[ENDCOLOR]"}
+    assert unit_actions(reply).endswith(
+        "Upgrade to Composite Bowman for 110 gold is not possible now: You must be in your own territory.")
+
+
 def test_choices_show_what_they_do():
     reply = recorded("get_city_production_1025")
     granary = {"id": 5, "name": "Granary", "turns": 6, "cost": 60, "progress": 12, "maintenance": 1, "yields": {"food": 2}, "help": "Keeps food."}

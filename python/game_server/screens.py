@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
-from .views import Message, _hundredths, clean, hex_distance, wrap_width
+from .views import Message, _hundredths, clean, hex_distance, targets as target_list, unit, wrap_width
 
 YIELDS = ("food", "production", "gold", "science", "culture", "faith")
 
@@ -82,6 +82,21 @@ def target_names(r: Message) -> dict[tuple[int, int], str]:
     return {(i["x"], i["y"]): clean(i["name"]) for items in (r["units"], r["cities"]) for i in items if i["at_war"]}
 
 
+def own_unit(u: Message, r: Message) -> str:
+    """A line for one of the player's units, with the enemies close to it: counting hexes by hand goes wrong."""
+    names, rings = target_names(r), {1: [], 2: []}
+    for (x, y), name in sorted(names.items()):
+        distance = hex_distance(u["x"], u["y"], x, y, wrap_width(r))
+        if distance in rings:
+            rings[distance].append(f"({x},{y}) {name}")
+    near = [f"{label}: {', '.join(rings[d])}" for d, label in ((1, "Next to it"), (2, "Two tiles away")) if rings[d]]
+    return unit(u, target_list(u.get("attack_targets", []), names), ". ".join(near))
+
+
+def own_units(units: Message, r: Message) -> str:
+    return "\n".join(own_unit(u, r) for u in units["units"]) or "You have no units."
+
+
 def enemy_near(r: Message, x: int, y: int, radius: int) -> bool:
     return any(hex_distance(u["x"], u["y"], x, y, wrap_width(r)) <= radius for u in r["units"] if u["at_war"])
 
@@ -145,7 +160,11 @@ def unit_actions(r: Message) -> str:
             lines.append("  Targets: " + " ".join(_xy(t) for t in targets))
         elif a.get("needs_target"):
             lines.append("  Needs x and y of a tile.")
-    return "\n".join(lines) if actions else f"{r['unit_name']} (unit {r['unit_id']}) has no special actions now."
+    if not actions:
+        lines = [f"{r['unit_name']} (unit {r['unit_id']}) has no special actions now."]
+    if "upgrade_blocked" in r:
+        lines.append(f"Upgrade to {clean(r['upgrade_to'])} for {r['upgrade_cost']} gold is not possible now: {clean(r['upgrade_blocked'])}")
+    return "\n".join(lines)
 
 
 def settle_sites(r: Message) -> str:
