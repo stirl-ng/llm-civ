@@ -7,6 +7,8 @@ import json
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
+from types import SimpleNamespace
 
 import pytest
 
@@ -188,6 +190,33 @@ def test_agent_does_not_get_the_tools_left_out(monkeypatch, tmp_path, ports):
     )
     assert (result["outcome"], result["turn"]) == ("failed", 12), "without end_turn the game cannot move on"
     assert result["options"]["tool_set"] == "no-end"
+
+
+@dataclass
+class Failure:
+    since: int
+    hopeless: bool
+
+    def __str__(self):
+        return "cities 1 of 3"
+
+
+@pytest.mark.parametrize("recovers, end", [(False, "cities 1 of 3"), (True, "the game is over")])
+def test_a_failing_run_gets_ten_more_turns(monkeypatch, tmp_path, ports, recovers, end):
+    def judge(log, speed, player_id):
+        assert (speed, player_id) == ("GAMESPEED_QUICK", 0)
+        turn = max(json.loads(line).get("turn") or 0 for line in log.read_text().splitlines())
+        if turn < 14 or (recovers and turn > 15):
+            return None
+        return Failure(14, turn >= 24)
+
+    monkeypatch.setitem(sys.modules, "scorecard", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "scorecard.checkup", SimpleNamespace(judge=judge))
+    result = play(monkeypatch, tmp_path, ports, FakeCiv(ports[0], last_turn=30), stop_below_benchmarks=True)
+    assert result["reason"] == end, result
+    assert result["turn"] == (30 if recovers else 24)
+    assert (result["below_benchmarks"] or {}).get("since") == (None if recovers else 14)
+    assert [s["exit_code"] for s in result["sessions"]] == [0]
 
 
 def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):

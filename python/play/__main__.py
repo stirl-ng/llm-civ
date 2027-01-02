@@ -25,6 +25,10 @@ def main() -> int:
     parser.add_argument("--effort")
     parser.add_argument("--save", help="modded save to load, such as dlltest_base.Civ5Save (default: a new game)")
     parser.add_argument("--stop-at-turn", type=int, help="end the run at this turn")
+    parser.add_argument(
+        "--stop-below-benchmarks", action="store_true",
+        help="end a test run that still falls short 10 turns after it first did",
+    )
     parser.add_argument("--world", default=defaults.world)
     parser.add_argument("--speed", default=defaults.speed)
     parser.add_argument("--difficulty", default=defaults.difficulty)
@@ -49,6 +53,7 @@ def main() -> int:
 
     options = Options(
         player=player, save=args.save, stop_at_turn=args.stop_at_turn,
+        stop_below_benchmarks=args.stop_below_benchmarks,
         game_port=args.game_port, mcp_port=args.mcp_port,
         new_game=NewGame(
             args.world, args.speed, args.difficulty, args.players, args.city_states, args.civ
