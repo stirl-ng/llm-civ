@@ -52,6 +52,13 @@ local function loadSave(front)
 	error("no modded save is named " .. SETTINGS.save)
 end
 
+local function mapScript(db, name)
+	for row in db.MapScripts() do
+		if string.lower(row.FileName):match("([^\\/]*)%.lua$") == string.lower(name) then return row.FileName end
+	end
+	error("there is no map script named " .. name)
+end
+
 local function newGame(front)
 	local db, pre = front.GameInfo or GameInfo, front.PreGame or PreGame
 	local function id(tableName, key)
@@ -61,6 +68,10 @@ local function newGame(front)
 	end
 	pre.SetRandomWorldSize(false)
 	pre.SetWorldSize(id("Worlds", SETTINGS.world))
+	if SETTINGS.map then
+		pre.SetRandomMapScript(false)
+		pre.SetMapScript(mapScript(db, SETTINGS.map))
+	end
 	pre.SetNumMinorCivs(SETTINGS.city_states)
 	pre.SetGameSpeed(id("GameSpeeds", SETTINGS.speed))
 	pre.SetHandicap(0, id("HandicapInfos", SETTINGS.difficulty))
