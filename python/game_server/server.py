@@ -155,8 +155,8 @@ class GameServer:
         try:
             await self.order(type_, **args)
         except ToolError as e:
-            there = f"{', '.join(before)} is there, but out of range or out of sight" if before else "Nobody is there now"
-            raise ToolError(f"{e} ({x},{y}): {there}.") from e
+            there = f"{', '.join(before)} is there" if before else "nobody in sight there"
+            raise ToolError(f"{str(e).rstrip('.')}. At ({x},{y}): {there}.") from e
         return f"Done. {views.fight(before, await self.things_at(x, y))}".strip()
 
     async def tile(self, x: int, y: int) -> str:
@@ -544,7 +544,7 @@ def build_mcp(game: GameServer) -> MCPServer:
 
         skip: do nothing this turn, and ask again on the next. sleep: stay until you give another order.
         fortify: stay until you give another order, with a growing defence bonus. alert: stay until an enemy comes near.
-        heal: rest until healthy. It needs a damaged unit with moves left. pillage: wreck the improvement here.
+        heal: rest until healthy. It needs a damaged unit that has not moved or fought this turn. pillage: wreck the improvement here.
         auto_explore: explore on every turn until you give another order. found_city: settle here, which uses up the
         settler. delete: disband the unit for good.
         """

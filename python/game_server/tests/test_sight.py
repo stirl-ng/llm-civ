@@ -162,10 +162,10 @@ def test_refused_attack_says_what_is_on_the_tile(tmp_path):
             "type": "unit_ranged_attack_result", "success": False, "error": {"code": "INVALID_TARGET", "message": "No"},
         }
         ok, text = await call(client, "ranged_attack", unit_id=1002, x=51, y=18)
-        assert not ok and "(51,18): Nobody is there now." in text, text
+        assert not ok and "INVALID_TARGET: No. At (51,18): nobody in sight there." in text, text
         dll.replies["get_foreign_presence"] = brute(hit_points=70, max_hit_points=100)
         ok, text = await call(client, "ranged_attack", unit_id=1002, x=51, y=18)
-        assert not ok and "Brute of Barbarians is there, but out of range or out of sight" in text, text
+        assert not ok and "At (51,18): Brute of Barbarians is there." in text, text
     scene(tmp_path, play)
 
 
