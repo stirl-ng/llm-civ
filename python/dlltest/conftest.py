@@ -96,6 +96,21 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     items.sort(key=rank)  # stable: keeps file order within a module
 
 
+def _wait_for_turn(transport: DllTransport, turn: int) -> int:
+    """Wait for the DLL to push the start of `turn`.
+
+    An autosave made at the end of a turn finishes that turn only after the DLL
+    connects, so its first hello still carries the turn before.
+    """
+    while True:
+        try:
+            event = transport.next_event(types=("turn_start",), timeout=60)
+        except TransportError as e:
+            pytest.exit(f"The loaded save did not reach its turn {turn}: {e}", returncode=3)
+        if event["turn"] >= turn:
+            return event["turn"]
+
+
 def _identify(transport: DllTransport, any_game: bool) -> Game:
     try:
         event = transport.next_event(types=_IDENTITY_EVENTS, timeout=12)
@@ -109,6 +124,8 @@ def _identify(transport: DllTransport, any_game: bool) -> Game:
             # A game that has moved past the save's turn is still this save: the
             # turn and soak tests run on it, and fresh_save skips the tests that
             # need the save exactly as loaded.
+            if turn < info["turn"]:
+                turn = _wait_for_turn(transport, info["turn"])
             return Game(name, game_id, event.get("player_id"), turn, info)
 
     if any_game:

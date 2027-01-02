@@ -1,0 +1,128 @@
+{
+  "moves_remaining": 120,
+  "success": true,
+  "tiles": [
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 120,
+      "path_length": 0,
+      "x": 57,
+      "y": 25
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 57,
+      "y": 24
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 58,
+      "y": 24
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 56,
+      "y": 25
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 58,
+      "y": 25
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 57,
+      "y": 26
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 58,
+      "y": 26
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 56,
+      "y": 23
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 57,
+      "y": 23
+    },
+    {
+      "can_attack": true,
+      "can_enter": true,
+      "is_enemy_unit": false,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 58,
+      "y": 23
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 56,
+      "y": 24
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 59,
+      "y": 24
+    },
+    {
+      "can_attack": true,
+      "can_enter": true,
+      "is_enemy_unit": false,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 55,
+      "y": 25
+    },
+    {
+      "can_attack": true,
+      "can_enter": false,
+      "enemy_unit_type": "Brute",
+      "is_enemy_unit": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 56,
+      "y": 26
+    }
+  ],
+  "type": "reachable_tiles_result",
+  "unit_id": 131077,
+  "unit_position": {
+    "x": 57,
+    "y": 25
+  }
+}

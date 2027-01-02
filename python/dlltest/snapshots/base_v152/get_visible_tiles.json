@@ -1,0 +1,1079 @@
+{
+  "map_height": 42,
+  "map_width": 66,
+  "map_wraps_x": true,
+  "tiles": [
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": true,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 0,
+      "terrain_type": 7,
+      "x": 56,
+      "y": 16,
+      "yields": {}
+    },
+    {
+      "feature_name": "Forest",
+      "feature_type": 5,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 17,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 2,
+      "x": 53,
+      "y": 17,
+      "yields": {}
+    },
+    {
+      "feature_name": "Flood Plains",
+      "feature_type": 4,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 2,
+      "x": 54,
+      "y": 17,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Flood Plains",
+      "feature_type": 4,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 2,
+      "x": 55,
+      "y": 17,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 0,
+      "terrain_type": 7,
+      "x": 56,
+      "y": 17,
+      "yields": {}
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 1,
+      "resource_name": "Silver",
+      "resource_quantity": 1,
+      "resource_type": 16,
+      "terrain_type": 0,
+      "x": 51,
+      "y": 18,
+      "yields": {
+        "gold": 2,
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 18,
+      "yields": {
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "resource_name": "Silver",
+      "resource_quantity": 1,
+      "resource_type": 16,
+      "terrain_type": 0,
+      "x": 53,
+      "y": 18,
+      "yields": {
+        "food": 2,
+        "gold": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "resource_name": "Marble",
+      "resource_quantity": 1,
+      "resource_type": 18,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 18,
+      "yields": {
+        "food": 2,
+        "gold": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 55,
+      "y": 18,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": true,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 0,
+      "terrain_type": 7,
+      "x": 56,
+      "y": 18,
+      "yields": {}
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 50,
+      "y": 19,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Cattle",
+      "resource_quantity": 1,
+      "resource_type": 7,
+      "terrain_type": 0,
+      "x": 51,
+      "y": 19,
+      "yields": {
+        "food": 3
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 19,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "resource_name": "Stone",
+      "resource_quantity": 1,
+      "resource_type": 12,
+      "terrain_type": 0,
+      "x": 53,
+      "y": 19,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "route_pillaged": false,
+      "route_type": 0,
+      "terrain_type": 1,
+      "x": 54,
+      "y": 19,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 55,
+      "y": 19,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 0,
+      "terrain_type": 7,
+      "x": 56,
+      "y": 19,
+      "yields": {}
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "resource_name": "Gems",
+      "resource_quantity": 1,
+      "resource_type": 17,
+      "terrain_type": 1,
+      "x": 50,
+      "y": 20,
+      "yields": {
+        "food": 2,
+        "gold": 3
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Bananas",
+      "resource_quantity": 1,
+      "resource_type": 10,
+      "terrain_type": 1,
+      "x": 51,
+      "y": 20,
+      "yields": {
+        "food": 3
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Horses",
+      "resource_quantity": 4,
+      "resource_type": 1,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 20,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 53,
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 1,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 20,
+      "yields": {
+        "production": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 55,
+      "y": 20,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "owner_id": 0,
+      "owner_name": "China",
+      "plot_type": 1,
+      "resource_name": "Silver",
+      "resource_quantity": 1,
+      "resource_type": 16,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 20,
+      "yields": {
+        "gold": 2,
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 57,
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 49,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 50,
+      "y": 21,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 51,
+      "y": 21,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 53,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 55,
+      "y": 21,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_river": true,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Bananas",
+      "resource_quantity": 1,
+      "resource_type": 10,
+      "terrain_type": 1,
+      "x": 57,
+      "y": 21,
+      "yields": {
+        "food": 3
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 50,
+      "y": 22,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 51,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 52,
+      "y": 22,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 1,
+      "x": 53,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 22,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 55,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 1,
+      "x": 56,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 57,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 58,
+      "y": 22,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 51,
+      "y": 23,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 52,
+      "y": 23,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 54,
+      "y": 23,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Marble",
+      "resource_quantity": 1,
+      "resource_type": 18,
+      "terrain_type": 0,
+      "x": 55,
+      "y": 23,
+      "yields": {
+        "food": 2,
+        "gold": 2
+      }
+    },
+    {
+      "feature_name": "Marsh",
+      "feature_type": 2,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 23,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 57,
+      "y": 23,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 55,
+      "y": 24,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 24,
+      "yields": {
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 57,
+      "y": 24,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_name": "Jungle",
+      "feature_type": 1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 58,
+      "y": 24,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 0,
+      "x": 59,
+      "y": 24,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": false,
+      "is_water": false,
+      "owner_id": 25,
+      "owner_name": "an unmet player",
+      "plot_type": 1,
+      "resource_name": "Gold",
+      "resource_quantity": 1,
+      "resource_type": 15,
+      "terrain_type": 0,
+      "x": 54,
+      "y": 25,
+      "yields": {
+        "gold": 2,
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 25,
+      "yields": {
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "resource_name": "Bison",
+      "resource_quantity": 1,
+      "resource_type": 40,
+      "terrain_type": 1,
+      "x": 57,
+      "y": 25,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 58,
+      "y": 25,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "resource_name": "Fish",
+      "resource_quantity": 1,
+      "resource_type": 11,
+      "terrain_type": 5,
+      "x": 59,
+      "y": 25,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "improvement_name": "Encampment",
+      "improvement_pillaged": false,
+      "improvement_type": 1,
+      "is_hills": true,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 1,
+      "terrain_type": 0,
+      "x": 56,
+      "y": 26,
+      "yields": {
+        "production": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 57,
+      "y": 26,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": false,
+      "plot_type": 2,
+      "terrain_type": 1,
+      "x": 58,
+      "y": 26,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "resource_name": "Pearls",
+      "resource_quantity": 1,
+      "resource_type": 14,
+      "terrain_type": 5,
+      "x": 59,
+      "y": 26,
+      "yields": {
+        "food": 1,
+        "gold": 2
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 56,
+      "y": 27,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 57,
+      "y": 27,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "feature_type": -1,
+      "is_hills": false,
+      "is_mountain": false,
+      "is_visible": true,
+      "is_water": true,
+      "plot_type": 3,
+      "terrain_type": 5,
+      "x": 58,
+      "y": 27,
+      "yields": {
+        "food": 1
+      }
+    }
+  ],
+  "turn": 21,
+  "type": "visible_tiles_result"
+}

@@ -1,0 +1,119 @@
+{
+  "city_id": 131075,
+  "city_name": "Beijing",
+  "constructable_buildings": [
+    {
+      "cost": 26,
+      "help": "The Monument increases the [ICON_CULTURE] Culture of a city, speeding the growth of the city's territory and the civilization's acquisition of Social Policies.",
+      "id": 28,
+      "maintenance": 1,
+      "name": "Monument",
+      "progress": 0,
+      "turns": 6,
+      "yield_percent": {},
+      "yields": {
+        "culture": 2
+      }
+    },
+    {
+      "cost": 40,
+      "help": "Each source of [ICON_RES_WHEAT] Wheat [ICON_RES_BANANA] Bananas and [ICON_RES_DEER] Deer worked by this City produce +1 [ICON_FOOD] Food.[NEWLINE][NEWLINE]Allows [ICON_FOOD] Food to be moved from this city along trade routes inside your civilization.",
+      "id": 40,
+      "maintenance": 1,
+      "name": "Granary",
+      "progress": 0,
+      "turns": 8,
+      "yield_percent": {},
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 123,
+      "help": "+10% [ICON_FOOD] Growth in all cities. +15% [ICON_PRODUCTION] Production when building ranged units.",
+      "id": 93,
+      "is_world_wonder": true,
+      "maintenance": 0,
+      "name": "Temple of Artemis",
+      "progress": 0,
+      "turns": 25,
+      "yield_percent": {},
+      "yields": {
+        "culture": 1
+      }
+    },
+    {
+      "cost": 26,
+      "id": 100,
+      "maintenance": 1,
+      "name": "Shrine",
+      "progress": 0,
+      "turns": 6,
+      "yield_percent": {},
+      "yields": {
+        "faith": 1
+      }
+    }
+  ],
+  "creatable_projects": [],
+  "current_production": {
+    "item_id": 81,
+    "name": "Archer",
+    "order_type": 0,
+    "turns_remaining": 4
+  },
+  "maintainable_processes": [],
+  "trainable_units": [
+    {
+      "cost": 71,
+      "help": "Founds new Cities to expand your empire.[NEWLINE][NEWLINE][ICON_FOOD] Growth of the City is stopped while this Unit is being built.",
+      "id": 0,
+      "moves": 2,
+      "name": "Settler",
+      "progress": 0,
+      "turns": 11
+    },
+    {
+      "cost": 46,
+      "help": "Improves [ICON_FOOD] Food [ICON_PRODUCTION] Production and [ICON_GOLD] Gold by constructing Improvements on map tiles outside of Cities.",
+      "id": 1,
+      "moves": 2,
+      "name": "Worker",
+      "progress": 0,
+      "turns": 10
+    },
+    {
+      "cost": 26,
+      "help": "Powerful Ancient Era ranged Unit that can strike foes from afar.",
+      "id": 81,
+      "moves": 2,
+      "name": "Archer",
+      "progress": 9,
+      "range": 2,
+      "ranged_strength": 7,
+      "strength": 5,
+      "turns": 4
+    },
+    {
+      "cost": 16,
+      "help": "Excellent at exploring, this Unit is not slowed by rough terrain, but is vulnerable to attack.",
+      "id": 82,
+      "moves": 2,
+      "name": "Scout",
+      "progress": 0,
+      "strength": 5,
+      "turns": 4
+    },
+    {
+      "cost": 26,
+      "help": "Fairly weak early-game military Unit.",
+      "id": 83,
+      "moves": 2,
+      "name": "Warrior",
+      "progress": 0,
+      "strength": 8,
+      "turns": 6
+    }
+  ],
+  "type": "city_production_result"
+}

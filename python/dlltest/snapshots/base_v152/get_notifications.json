@@ -1,0 +1,127 @@
+{
+  "count": 15,
+  "notifications": [
+    {
+      "dismissed": true,
+      "id": 0,
+      "index": 0,
+      "message": "Beijing is ready for a new construction project.",
+      "summary": "Beijing is ready for a new construction project.",
+      "turn": 0
+    },
+    {
+      "dismissed": true,
+      "id": 1,
+      "index": 1,
+      "message": "You may select a new research project.",
+      "summary": "Choose Research",
+      "turn": 0
+    },
+    {
+      "dismissed": true,
+      "id": 2,
+      "index": 2,
+      "message": "The City of Beijing now has 2 [ICON_CITIZEN] Citizens! The new Citizen will automatically work the land near the City for additional [ICON_FOOD] Food, [ICON_PRODUCTION] Production or [ICON_GOLD] Gold.",
+      "summary": "Beijing has Grown!",
+      "turn": 5
+    },
+    {
+      "dismissed": true,
+      "id": 3,
+      "index": 3,
+      "message": "What would you like to research next?",
+      "summary": "What would you like to research next?",
+      "turn": 6
+    },
+    {
+      "dismissed": true,
+      "id": 4,
+      "index": 4,
+      "message": "Beijing is ready for a new construction project.",
+      "summary": "Beijing is ready for a new construction project.",
+      "turn": 7
+    },
+    {
+      "dismissed": true,
+      "id": 5,
+      "index": 5,
+      "message": "An unknown civilization has started worshipping a pantheon of gods. They have chosen the belief: [NEWLINE][COLOR_POSITIVE_TEXT]Dance of the Aurora[ENDCOLOR] (+1 [ICON_PEACE] Faith from Tundra tiles without Forest)",
+      "summary": "Pantheon Founded",
+      "turn": 7
+    },
+    {
+      "dismissed": true,
+      "id": 6,
+      "index": 6,
+      "message": "Beijing is ready for a new construction project.",
+      "summary": "Beijing is ready for a new construction project.",
+      "turn": 10
+    },
+    {
+      "dismissed": true,
+      "id": 7,
+      "index": 7,
+      "message": "What would you like to research next?",
+      "summary": "What would you like to research next?",
+      "turn": 11
+    },
+    {
+      "dismissed": true,
+      "id": 8,
+      "index": 8,
+      "message": "The City of Beijing now has 3 [ICON_CITIZEN] Citizens! The new Citizen will automatically work the land near the City for additional [ICON_FOOD] Food, [ICON_PRODUCTION] Production or [ICON_GOLD] Gold.",
+      "summary": "Beijing has Grown!",
+      "turn": 13
+    },
+    {
+      "dismissed": true,
+      "id": 9,
+      "index": 9,
+      "message": "You have accumulated enough Culture to adopt a new Social Policy!",
+      "summary": "May adopt Policy",
+      "turn": 15
+    },
+    {
+      "dismissed": true,
+      "id": 10,
+      "index": 10,
+      "message": "What would you like to research next?",
+      "summary": "What would you like to research next?",
+      "turn": 15
+    },
+    {
+      "dismissed": true,
+      "id": 11,
+      "index": 11,
+      "message": "What would you like to research next?",
+      "summary": "What would you like to research next?",
+      "turn": 18
+    },
+    {
+      "dismissed": true,
+      "id": 12,
+      "index": 12,
+      "message": "A Barbarian Encampment has been discovered! It will create Barbarian units until dispersed!",
+      "summary": "Barbarian Encampment discovered",
+      "turn": 18
+    },
+    {
+      "dismissed": true,
+      "id": 13,
+      "index": 13,
+      "message": "An Unmet Player has entered the Classical Era!",
+      "summary": "An Unmet Player has entered the Classical Era!",
+      "turn": 19
+    },
+    {
+      "dismissed": true,
+      "id": 14,
+      "index": 14,
+      "message": "Beijing is ready for a new construction project.",
+      "summary": "Beijing is ready for a new construction project.",
+      "turn": 20
+    }
+  ],
+  "player_id": 0,
+  "type": "notifications_result"
+}

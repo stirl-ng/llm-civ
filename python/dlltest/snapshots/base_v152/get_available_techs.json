@@ -1,0 +1,53 @@
+{
+  "available_techs": [
+    {
+      "cost": 28,
+      "id": 5,
+      "name": "Sailing",
+      "turns": 2
+    },
+    {
+      "cost": 37,
+      "id": 6,
+      "name": "Calendar",
+      "turns": 7
+    },
+    {
+      "cost": 28,
+      "id": 7,
+      "name": "Writing",
+      "turns": 5
+    },
+    {
+      "cost": 37,
+      "id": 8,
+      "name": "Trapping",
+      "turns": 7
+    },
+    {
+      "cost": 28,
+      "id": 9,
+      "name": "The Wheel",
+      "turns": 5
+    },
+    {
+      "cost": 28,
+      "id": 10,
+      "name": "Masonry",
+      "turns": 5
+    },
+    {
+      "cost": 37,
+      "id": 11,
+      "name": "Bronze Working",
+      "turns": 7
+    }
+  ],
+  "current_research": {
+    "id": 5,
+    "name": "Sailing",
+    "turns_left": 2
+  },
+  "player_id": 0,
+  "type": "available_techs_result"
+}

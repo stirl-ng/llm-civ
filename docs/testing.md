@@ -7,7 +7,8 @@ The harness listens on the Game Server's port, so stop the Game Server first; th
 ## The loop
 
 1. Build and deploy: `.\scripts\build-and-deploy.ps1` (close Civ V first; the game locks the DLL).
-2. Start Civ V and go to **Mods → Next → Load Game → `dlltest_base`**.
+2. Start Civ V and go to **Mods → Next → Load Game → `dlltest_base`** (mod version 149) or **`dlltest_base_v152`** (version 152).
+  - Check out the DLL source that matches the installed build. `test_leaders.py` takes the statement numbers from it, and they differ between versions.
    - The save must be loaded through **Mods**. Modded games save to `ModdedSaves\`, not `Saves\`; a save from `Saves\` loads without the mod and turns it off.
    - The "Continue your journey" screen closes by itself after about 2 seconds when the mod is running. If it waits for a click, the base-game DLL is loaded.
 3. Run the suite from `python/`:

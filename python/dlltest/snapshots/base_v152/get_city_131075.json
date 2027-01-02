@@ -1,0 +1,228 @@
+{
+  "attack_targets": [],
+  "border_growth": {
+    "culture_needed": 25,
+    "culture_per_turn_times100": 200,
+    "culture_stored_times100": 200
+  },
+  "buildings": [
+    {
+      "building_type": 54,
+      "name": "Palace"
+    }
+  ],
+  "city_id": 131075,
+  "focus": "default",
+  "hit_points": 200,
+  "is_blockaded": false,
+  "is_puppet": false,
+  "is_razing": false,
+  "max_hit_points": 200,
+  "name": "Beijing",
+  "population": 3,
+  "purchases": [
+    {
+      "can_buy_now": false,
+      "cost": 370,
+      "name": "Settler",
+      "unit_type": 0,
+      "yield": "gold"
+    },
+    {
+      "can_buy_now": false,
+      "cost": 220,
+      "name": "Worker",
+      "unit_type": 1,
+      "yield": "gold"
+    },
+    {
+      "can_buy_now": false,
+      "cost": 140,
+      "name": "Archer",
+      "unit_type": 81,
+      "yield": "gold"
+    },
+    {
+      "can_buy_now": true,
+      "cost": 100,
+      "name": "Scout",
+      "unit_type": 82,
+      "yield": "gold"
+    },
+    {
+      "can_buy_now": false,
+      "cost": 140,
+      "name": "Warrior",
+      "unit_type": 83,
+      "yield": "gold"
+    },
+    {
+      "building_type": 28,
+      "can_buy_now": false,
+      "cost": 200,
+      "name": "Monument",
+      "yield": "gold"
+    },
+    {
+      "building_type": 40,
+      "can_buy_now": false,
+      "cost": 250,
+      "name": "Granary",
+      "yield": "gold"
+    },
+    {
+      "building_type": 100,
+      "can_buy_now": false,
+      "cost": 180,
+      "name": "Shrine",
+      "yield": "gold"
+    }
+  ],
+  "resistance_turns": 0,
+  "tiles_for_sale": [
+    {
+      "cost": 40,
+      "x": 55,
+      "y": 21,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 65,
+      "x": 56,
+      "y": 19,
+      "yields": {}
+    },
+    {
+      "cost": 65,
+      "x": 56,
+      "y": 18,
+      "yields": {}
+    },
+    {
+      "cost": 45,
+      "x": 55,
+      "y": 17,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 30,
+      "x": 54,
+      "y": 17,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 50,
+      "x": 53,
+      "y": 17,
+      "yields": {}
+    },
+    {
+      "cost": 40,
+      "x": 52,
+      "y": 19,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 40,
+      "x": 53,
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 45,
+      "x": 53,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "cost": 40,
+      "x": 54,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "cost": 65,
+      "x": 56,
+      "y": 21,
+      "yields": {
+        "food": 1
+      }
+    },
+    {
+      "cost": 55,
+      "x": 57,
+      "y": 20,
+      "yields": {
+        "food": 2
+      }
+    },
+    {
+      "cost": 55,
+      "x": 52,
+      "y": 17,
+      "yields": {
+        "food": 1,
+        "production": 1
+      }
+    },
+    {
+      "cost": 55,
+      "x": 52,
+      "y": 18,
+      "yields": {
+        "production": 2
+      }
+    }
+  ],
+  "type": "get_city_result",
+  "worked_tiles": [
+    {
+      "x": 54,
+      "y": 19,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "x": 54,
+      "y": 18,
+      "yields": {
+        "food": 2,
+        "gold": 2
+      }
+    },
+    {
+      "x": 53,
+      "y": 19,
+      "yields": {
+        "food": 2,
+        "production": 1
+      }
+    },
+    {
+      "x": 53,
+      "y": 18,
+      "yields": {
+        "food": 2,
+        "gold": 2
+      }
+    }
+  ],
+  "x": 54,
+  "y": 19
+}

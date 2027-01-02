@@ -1,0 +1,116 @@
+{
+  "moves_remaining": 120,
+  "success": true,
+  "tiles": [
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 120,
+      "path_length": 0,
+      "x": 54,
+      "y": 19
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 54,
+      "y": 18
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 55,
+      "y": 18
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 60,
+      "path_length": 0,
+      "x": 53,
+      "y": 19
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 55,
+      "y": 19
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 54,
+      "y": 20
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 55,
+      "y": 20
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 53,
+      "y": 17
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 54,
+      "y": 17
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 55,
+      "y": 17
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 53,
+      "y": 18
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 52,
+      "y": 19
+    },
+    {
+      "can_attack": false,
+      "can_enter": true,
+      "moves_left": 0,
+      "path_length": 0,
+      "x": 53,
+      "y": 20
+    }
+  ],
+  "type": "reachable_tiles_result",
+  "unit_id": 131078,
+  "unit_position": {
+    "x": 54,
+    "y": 19
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "player_id": 0,
+  "turn": 21,
+  "type": "units_result",
+  "units": [
+    {
+      "activity": "AWAKE",
+      "can_move": true,
+      "damage": 0,
+      "experience": 0,
+      "id": 131074,
+      "is_combat_unit": true,
+      "is_embarked": false,
+      "is_trespassing": false,
+      "level": 1,
+      "max_hit_points": 100,
+      "max_moves": 120,
+      "moves_remaining": 120,
+      "plot": {
+        "feature_type": -1,
+        "terrain_type": 0
+      },
+      "promotion_ready": false,
+      "strength": 8,
+      "territory_owner": 0,
+      "unit_type": 83,
+      "unit_type_name": "Warrior",
+      "x": 53,
+      "y": 19
+    },
+    {
+      "activity": "AWAKE",
+      "can_move": true,
+      "damage": 0,
+      "experience": 0,
+      "id": 131076,
+      "is_combat_unit": true,
+      "is_embarked": false,
+      "is_trespassing": false,
+      "level": 1,
+      "max_hit_points": 100,
+      "max_moves": 120,
+      "moves_remaining": 120,
+      "plot": {
+        "feature_type": 1,
+        "terrain_type": 1
+      },
+      "promotion_ready": false,
+      "strength": 8,
+      "territory_owner": -1,
+      "unit_type": 83,
+      "unit_type_name": "Warrior",
+      "x": 51,
+      "y": 21
+    },
+    {
+      "activity": "AWAKE",
+      "can_move": true,
+      "damage": 0,
+      "experience": 0,
+      "id": 131077,
+      "is_combat_unit": true,
+      "is_embarked": false,
+      "is_trespassing": false,
+      "level": 1,
+      "max_hit_points": 100,
+      "max_moves": 120,
+      "moves_remaining": 120,
+      "plot": {
+        "feature_type": -1,
+        "terrain_type": 1
+      },
+      "promotion_ready": false,
+      "strength": 5,
+      "territory_owner": -1,
+      "unit_type": 82,
+      "unit_type_name": "Scout",
+      "x": 57,
+      "y": 25
+    },
+    {
+      "activity": "AWAKE",
+      "can_move": true,
+      "damage": 0,
+      "experience": 0,
+      "id": 131078,
+      "is_combat_unit": false,
+      "is_embarked": false,
+      "is_trespassing": false,
+      "level": 1,
+      "max_hit_points": 100,
+      "max_moves": 120,
+      "moves_remaining": 120,
+      "plot": {
+        "feature_type": -1,
+        "terrain_type": 1
+      },
+      "promotion_ready": false,
+      "strength": 0,
+      "territory_owner": 0,
+      "unit_type": 1,
+      "unit_type_name": "Worker",
+      "x": 54,
+      "y": 19
+    }
+  ]
+}
