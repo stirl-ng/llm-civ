@@ -78,7 +78,7 @@ def _turns(count: int) -> str:
     return f"{count} turn{'' if count == 1 else 's'}"
 
 
-def _moves(value: int) -> str:
+def moves(value: int) -> str:
     return f"{round(value / MOVE_DENOMINATOR, 1):g}"
 
 
@@ -163,7 +163,7 @@ _AUTOMATED = {"explore": "exploring by itself", "build": "improving land by itse
 def unit(u: Message, targets: str = "", near: str = "") -> str:
     """`targets` is what it can fire at now, and `near` the enemies close to it."""
     line = f"{u['unit_type_name']} (unit {u['id']}) at ({u['x']},{u['y']})"
-    line += f", moves {_moves(u['moves_remaining'])}/{_moves(u['max_moves'])}"
+    line += f", moves {moves(u['moves_remaining'])}/{moves(u['max_moves'])}"
     if u.get("damage"):
         line += f", health {u['max_hit_points'] - u['damage']}/{u['max_hit_points']}"
     if u.get("is_combat_unit"):
@@ -538,12 +538,12 @@ def production(r: Message) -> str:
 
 def reachable(r: Message) -> str:
     lines = [f"Unit {r['unit_id']} at ({r['unit_position']['x']},{r['unit_position']['y']}), "
-             f"moves {_moves(r['moves_remaining'])}"]
+             f"moves {moves(r['moves_remaining'])}"]
     for t in r["tiles"]:
         if t["can_attack"]:
             lines.append(f"({t['x']},{t['y']}): can attack")
         elif t["can_enter"]:
-            lines.append(f"({t['x']},{t['y']}): {_moves(t['moves_left'])} moves left on arrival")
+            lines.append(f"({t['x']},{t['y']}): {moves(t['moves_left'])} moves left on arrival")
     return "\n".join(lines)
 
 
@@ -551,6 +551,10 @@ def _build(b: Message) -> str:
     facts = [_turns(b["turns"])] if b.get("turns") else []
     facts += [f"{v:+d} {k}" for k, v in b.get("yield_change", {}).items()]
     return f"{clean(b['build_name'])} (build_type {b['build_type']}" + "".join(f", {f}" for f in facts) + ")"
+
+
+def builds_here(r: Message) -> str:
+    return ", ".join(_build(b) for t in r["tiles"] for b in t["available_builds"]) or "nothing now"
 
 
 def build_options(r: Message) -> str:

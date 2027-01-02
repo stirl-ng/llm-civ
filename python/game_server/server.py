@@ -607,7 +607,17 @@ def build_mcp(game: GameServer) -> MCPServer:
         It takes several turns and goes on by itself. A worker stops when enemies come close, unless a combat unit of
         yours stands on its tile. Work that is done stays done, so the same order later goes on from there.
         """
-        reply = await game.order("unit_build", unit_id=unit_id, build_type=build_type)
+        unit = await game.my_unit(unit_id)
+        try:
+            reply = await game.order("unit_build", unit_id=unit_id, build_type=build_type)
+        except ToolError as e:
+            options = await game.ask("get_unit_build_options", unit_id=unit_id, radius=0)
+            x, y = unit["x"], unit["y"]
+            here = {**options, "tiles": [t for t in options["tiles"] if (t["x"], t["y"]) == (x, y)]}
+            raise ToolError(
+                f"{str(e).rstrip('.')}. The unit stands on ({x},{y}), which is {await game.tile(x, y)}, with "
+                f"{views.moves(unit['moves_remaining'])} moves left. It can build here: {views.builds_here(here)}"
+            ) from e
         where, name = reply.get("state_delta", {}), (reply.get("result") or {}).get("build_name", "its work")
         game.memory.building(unit_id, where.get("x"), where.get("y"), build_type, name)
         return await game.unit_report(unit_id)

@@ -92,6 +92,21 @@ def test_worker_that_was_interrupted_is_reported(tmp_path):
     scene(tmp_path, play)
 
 
+def test_refused_build_says_where_the_worker_is_and_what_it_can_build(tmp_path):
+    async def play(_, dll, client):
+        dll.replies["unit_build"] = {
+            "type": "unit_build_result", "success": False, "error": {"code": "CANNOT_BUILD", "message": "Unit cannot build this improvement here"},
+        }
+        ok, text = await call(client, "build_improvement", unit_id=1056, build_type=3)
+        assert not ok and "here. The unit stands on (50,16), which is Plains, Forest, Deer" in text, text
+        assert text.endswith("with 2 moves left. It can build here: nothing now"), text
+        tile = {"x": 50, "y": 16, "available_builds": [{"build_name": "Farm", "build_type": 2, "turns": 5}]}
+        dll.replies["get_unit_build_options"] = {"type": "unit_build_options_result", "tiles": [tile]}
+        _, text = await call(client, "build_improvement", unit_id=1056, build_type=3)
+        assert text.endswith("It can build here: Farm (build_type 2, 5 turns)"), text
+    scene(tmp_path, play)
+
+
 def test_walk_that_ended_early_is_reported(tmp_path):
     async def play(_, dll, client):
         dll.replies["get_units"] = with_unit(1049, activity="MISSION", mission="MISSION_MOVE_TO", mission_target={"x": 40, "y": 18})
