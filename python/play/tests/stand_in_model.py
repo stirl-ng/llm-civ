@@ -16,6 +16,7 @@ from typing import Any, Optional
 
 Json = dict[str, Any]
 SCRIPT = "exec"  # the tool of Codex that runs JavaScript, which calls the other tools
+THOUGHT = "The warrior should look north."  # sent only when the harness asks for readable thinking, as the APIs do
 CODE = re.compile(r'turn=(\d+), code=\W*(\w+)')
 
 
@@ -130,11 +131,16 @@ class _Handler(BaseHTTPRequestHandler):
         if not request.get("stream"):
             text = [{"type": "text", "text": "Done."}]
             return self._send(json.dumps({**message, "content": text, "stop_reason": "end_turn"}), "application/json")
+        shown = (request.get("thinking") or {}).get("display") == "summarized"
         self._stream(
             {"type": "message_start", "message": message},
-            {"type": "content_block_start", "index": 0, "content_block": block},
-            {"type": "content_block_delta", "index": 0, "delta": delta},
+            {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": THOUGHT if shown else ""}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "c2ln"}},
             {"type": "content_block_stop", "index": 0},
+            {"type": "content_block_start", "index": 1, "content_block": block},
+            {"type": "content_block_delta", "index": 1, "delta": delta},
+            {"type": "content_block_stop", "index": 1},
             {"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None}, "usage": {"output_tokens": 5}},
             {"type": "message_stop"},
         )
@@ -157,8 +163,13 @@ class _Handler(BaseHTTPRequestHandler):
                 "type": "message", "id": f"msg_{uuid.uuid4().hex}", "role": "assistant", "status": "completed",
                 "content": [{"type": "output_text", "text": "Done.", "annotations": []}],
             }
+        shown = (request.get("reasoning") or {}).get("summary") not in (None, "none")
+        thinking = {
+            "type": "reasoning", "id": f"rs_{uuid.uuid4().hex}", "encrypted_content": "c2ln",
+            "summary": [{"type": "summary_text", "text": THOUGHT}] if shown else [],
+        }
         response = {
-            "id": f"resp_{uuid.uuid4().hex}", "object": "response", "model": request.get("model"), "output": [item],
+            "id": f"resp_{uuid.uuid4().hex}", "object": "response", "model": request.get("model"), "output": [thinking, item],
             "status": "completed",
             "usage": {
                 "input_tokens": self.tokens, "input_tokens_details": {"cached_tokens": 0},
@@ -167,7 +178,9 @@ class _Handler(BaseHTTPRequestHandler):
         }
         self._stream(
             {"type": "response.created", "response": {**response, "status": "in_progress", "output": []}},
-            {"type": "response.output_item.added", "output_index": 0, "item": item},
-            {"type": "response.output_item.done", "output_index": 0, "item": item},
+            {"type": "response.output_item.added", "output_index": 0, "item": {**thinking, "summary": []}},
+            {"type": "response.output_item.done", "output_index": 0, "item": thinking},
+            {"type": "response.output_item.added", "output_index": 1, "item": item},
+            {"type": "response.output_item.done", "output_index": 1, "item": item},
             {"type": "response.completed", "response": response},
         )

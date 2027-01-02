@@ -107,6 +107,8 @@ def _claude_command(workspace: Path, player: Player, resume: bool, prompt: str) 
     return [
         "claude", "-p", prompt, *options,
         "--output-format", "stream-json", "--verbose",
+        # Without this the log has the thinking blocks, but empty. `claude --help` does not list it.
+        "--thinking-display", "summarized",
         "--strict-mcp-config", "--mcp-config", str(workspace / ".mcp.json"),
         # The person's own settings, hooks and instructions stay out of the game.
         "--setting-sources", "project",
@@ -131,6 +133,8 @@ def _codex_command(workspace: Path, player: Player, resume: bool, prompt: str) -
         f"mcp_servers.{SERVER}.required=true",
         # Codex shows MCP tools only through a search, unless that way is closed.
         f"mcp_servers.{SERVER}.omit_tools_from=['deferred']",
+        # Summaries of the thinking, for the log.
+        "model_reasoning_summary='auto'", "hide_agent_reasoning=false",
         "approval_policy='never'", "sandbox_mode='workspace-write'", "web_search='disabled'",
         # The shell stays: without it Codex can write its notes but not read them.
         "agents.enabled=false", "features.goals=false", "features.view_image=false", "skills.include_instructions=false",

@@ -18,7 +18,7 @@ from game_server.server import GameServer, build_mcp
 from play import harness, player
 from play.driver import Options, Run
 from play.harness import INSTRUCTIONS
-from play.tests.stand_in_model import StandInModel, game_tools, tools
+from play.tests.stand_in_model import THOUGHT, StandInModel, game_tools, tools
 from play.tests.test_play import FakeCiv, ports  # noqa: F401
 
 PLAYERS = ["sonnet", "sonnet-pi", "gpt", "gpt-pi"]
@@ -94,6 +94,7 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
     assert result["harness_version"]
     assert result["sign_in"] == ("api_key" if who.harness == "pi" else None)
     assert result["options"]["effort"] == who.effort and result["options"]["harness"] == who.harness
+    assert THOUGHT in (tmp_path / "run/agent_001.jsonl").read_text(encoding="utf-8"), "the log shows the thinking"
 
     offered = {t.name for t in asyncio.run(build_mcp(GameServer()).list_tools())}
     for request in model.played():
@@ -113,7 +114,7 @@ def test_sends_our_text_and_the_whole_game_and_little_else(monkeypatch, tmp_path
 
 
 def asked_for_summary(request) -> bool:
-    talk = [m for m in request.get("messages") or request["input"] if m.get("type") != "additional_tools"]
+    talk = [m for m in request.get("messages") or request["input"] if m.get("type") not in ("additional_tools", "reasoning")]
     text = json.dumps([talk, request.get("system"), request.get("instructions")])
     return "summar" in text.replace(json.dumps(INSTRUCTIONS.strip())[1:-1], "").lower()  # our own text says the word
 
