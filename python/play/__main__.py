@@ -35,6 +35,7 @@ def main() -> int:
     parser.add_argument("--players", type=int, default=defaults.players)
     parser.add_argument("--city-states", type=int, default=defaults.city_states)
     parser.add_argument("--civ", help="civilization to play, such as CIVILIZATION_ROME (default: random)")
+    parser.add_argument("--map", help="map script, such as Pangaea or Continents (default: what the game picks)")
     parser.add_argument("--without", nargs="+", default=[], metavar="TOOL", help="game tools the agent does not get")
     parser.add_argument("--tool-set", help="name of this set of tools in the results, needed with --without")
     parser.add_argument("--install", type=Path, help="Civ V folder (default: found through Steam)")
@@ -56,7 +57,7 @@ def main() -> int:
         stop_below_benchmarks=args.stop_below_benchmarks,
         game_port=args.game_port, mcp_port=args.mcp_port,
         new_game=NewGame(
-            args.world, args.speed, args.difficulty, args.players, args.city_states, args.civ
+            args.world, args.speed, args.difficulty, args.players, args.city_states, args.civ, args.map
         ),
     )
     folder = args.runs / f"{datetime.now():%Y%m%d-%H%M%S}-{player.name}"

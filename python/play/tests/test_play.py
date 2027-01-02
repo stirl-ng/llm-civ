@@ -226,7 +226,7 @@ def test_gives_up_when_the_game_cannot_start(monkeypatch, tmp_path, ports):
 
 
 @pytest.mark.skipif(not shutil.which("luac5.1") and not shutil.which("luac"), reason="no Lua compiler")
-@pytest.mark.parametrize("settings", [{"save": 'a "b" \\ c.Civ5Save'}, vars(NewGame(civ="CIVILIZATION_ROME"))])
+@pytest.mark.parametrize("settings", [{"save": 'a "b" \\ c.Civ5Save'}, vars(NewGame(civ="CIVILIZATION_ROME", map="Pangaea"))])
 def test_automation_script_is_valid_lua(tmp_path, settings):
     script = tmp_path / "script.lua"
     script.write_text(build_script(settings))
