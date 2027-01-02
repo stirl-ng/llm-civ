@@ -295,8 +295,9 @@ def measured(turns: list[Turn], at: int) -> Optional[dict[str, float]]:
         "cities": len(t.cities),
         "citizens": sum(c["population"] for c in t.cities),
         "workers": sum(u["unit_type_name"] in WORKERS for u in t.units),
-        "production": sum(c["yields_per_turn"]["production_times100"] for c in t.cities) / 100,
-        "science": t.science or 0,
+        # Rounded, so that the report never says that 18 of 18 is too little.
+        "production": round(sum(c["yields_per_turn"]["production_times100"] for c in t.cities) / 100),
+        "science": round(t.science or 0),
         "finished": sum(len(x.finished) for x in turns if x.number <= t.number),
     }
 
@@ -458,7 +459,8 @@ def main() -> int:
                 verdict = "a test run ends here" if failure.hopeless else "it caught up, or the run ended"
                 last = min(failure.until, failure.since + benchmarks.EXTRA_TURNS)
                 print(f"## Falls short from turn {failure.since}. After turn {last}: {verdict}\n")
-                print(f"On turn {failure.until}: {', '.join(failure.missed)}\n")
+                then = failures([t for t in turns if t.number <= last], speed)[-1]
+                print(f"On turn {then.until}: {', '.join(then.missed)}\n")
                 print(story(turns, thoughts, failure.since, last, limit=600), end="\n\n")
     return 0
 
