@@ -271,6 +271,8 @@ class GameServer:
         order = self.memory.units.get(u["id"])
         if order is None:
             return ""
+        if order.explore:
+            return ". It no longer explores by itself"
         here = (u["x"], u["y"]) == (order.x, order.y)
         if order.build_type is None:
             return ". It has arrived" if here else f". It stopped on its way to ({order.x},{order.y})"
@@ -556,6 +558,8 @@ def build_mcp(game: GameServer) -> MCPServer:
         """
         await game.order(f"unit_{order}", unit_id=unit_id)
         game.memory.units.pop(unit_id, None)
+        if order == "auto_explore":
+            game.memory.exploring(unit_id)
         said = {"found_city": "The city is founded.", "delete": "The unit is disbanded."}.get(order)
         return game.with_events(said) if said else await game.unit_report(unit_id)
 

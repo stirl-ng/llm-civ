@@ -106,6 +106,21 @@ def test_walk_that_ended_early_is_reported(tmp_path):
     scene(tmp_path, play)
 
 
+def test_explorer_that_ran_out_of_places_is_reported(tmp_path):
+    async def play(_, dll, client):
+        ok, _ = await call(client, "order_unit", unit_id=1049, order="auto_explore")
+        assert ok
+        _, text = await call(client, "get_briefing")
+        assert "It no longer explores by itself" in text, text
+        why = "This unit cannot reach any tile from which it would see something new. It cannot cross water"
+        dll.replies["unit_auto_explore"] = {
+            "type": "unit_auto_explore_result", "success": False, "error": {"code": "NOTHING_TO_EXPLORE", "message": why},
+        }
+        ok, text = await call(client, "order_unit", unit_id=1049, order="auto_explore")
+        assert not ok and why in text, text
+    scene(tmp_path, play)
+
+
 def test_move_that_leads_nowhere_is_named(tmp_path):
     async def play(_, dll, client):
         ok, text = await call(client, "move_unit", unit_id=1049, x=40, y=18)

@@ -16,6 +16,7 @@ class Order:
     y: int
     build_type: Optional[int] = None  # None: the order was to move to (x, y)
     name: str = ""
+    explore: bool = False  # the order was to explore by itself. The position says nothing then
 
 
 class Memory:
@@ -37,6 +38,9 @@ class Memory:
 
     def moved(self, unit_id: int, x: int, y: int) -> None:
         self.units[unit_id] = Order(x, y)
+
+    def exploring(self, unit_id: int) -> None:
+        self.units[unit_id] = Order(-1, -1, explore=True)
 
     def building(self, unit_id: int, x: Optional[int], y: Optional[int], build_type: int, name: str) -> None:
         if x is None or y is None:
